@@ -20,6 +20,7 @@ from sedaia_build.plugins.blender import (
     Extension,
     ExtensionType,
     FileManifestStore,
+    Permissions,
     Platform,
     register_manifest_task,
     render_manifest,
@@ -78,8 +79,31 @@ class FieldValidationTests(unittest.TestCase):
     def test_tagline(self) -> None:
         self.assertAccepts("tagline", "x" * 64)
         self.assertAccepts("tagline", "Rigging and (more) tools")
-        for bad in ("", "x" * 65, "Ends with a dot.", "Wow!", "Really?", "Ends with colon:", "Ends (like this)"):
+        for good in ("Ends (like this)", "Ends [like this]", "Ends {like this}", "Café", "Version 2"):
+            self.assertAccepts("tagline", good)
+        for bad in (
+            "",
+            "x" * 65,
+            "Ends with a dot.",
+            "Wow!",
+            "Really?",
+            "Ends with colon:",
+            "Ends with an ellipsis\u2026",
+            "Ends with a dash \u2014",
+            "Ends with a hyphen-",
+            "Ends with a quote'",
+            "Trailing space ",
+            " Leading space",
+            "Control\x07 character",
+            "Two\nlines",
+        ):
             self.assertRejects("tagline", bad)
+
+    def test_permission_reasons_follow_the_same_rule(self) -> None:
+        self.assertAccepts("permissions", Permissions(files="Reads files (maybe)"))
+        for bad in ("Reads files.", "Reads files ", "Reads\tfiles"):
+            with self.assertRaises(ConfigurationError):
+                Permissions().files = bad
 
     def test_blender_versions(self) -> None:
         for field in ("blender_version_min", "blender_version_max"):
@@ -307,7 +331,8 @@ class RenderTests(unittest.TestCase):
         ext.maintainer = 'Back\\slash "quoted"'
         ext.tags = [awkward, "plain"]
         ext.copyright = ["a\r\nb"]
-        ext.permissions.files = awkward
+        reason = 'Reads "files" \\ from path\\to é 日本語 (ok)'
+        ext.permissions.files = reason
         ext.build.paths_exclude_pattern = ['"q"', "back\\"]
         text = render_manifest(ext)
         self.assertIn(r'"He said \"hi\" \\ path\\to\nnew\tline \u0001 \u007F é', text)
@@ -316,7 +341,7 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(data["maintainer"], 'Back\\slash "quoted"')
         self.assertEqual(data["tags"], [awkward, "plain"])
         self.assertEqual(data["copyright"], ["a\r\nb"])
-        self.assertEqual(data["permissions"]["files"], awkward)
+        self.assertEqual(data["permissions"]["files"], reason)
         self.assertEqual(data["build"]["paths_exclude_pattern"], ['"q"', "back\\"])
 
     def test_fixture_golden_text(self) -> None:

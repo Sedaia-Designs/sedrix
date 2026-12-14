@@ -17,13 +17,15 @@ FIXTURE = str(Path(__file__).parent / "fixtures" / "sample_extension")
 
 LISTING = (
     "broken          Always fails\n"
-    "build           Build the sample extension\n"
+    "build           Build the extension zip into the output folder\n"
+    "bundle          Bundle the sample extension\n"
     "env             List environment keys and secrets\n"
     "hello           Say hello\n"
     "    --loud  print in upper case\n"
     "manifest        Write blender_manifest.toml from blender.Extension\n"
     "    --check  write nothing; fail if the file is stale\n"
     "no-description\n"
+    "validate        Validate the extension with Blender's own checks\n"
 )
 
 
@@ -78,11 +80,11 @@ class CliTests(unittest.TestCase):
         self.assertEqual(out, "env  List environment keys and secrets\n")
 
     def test_running_a_task_prints_progress_in_order(self) -> None:
-        code, out, err = self.run_main(["--project-dir", FIXTURE, "build"])
+        code, out, err = self.run_main(["--project-dir", FIXTURE, "bundle"])
         self.assertEqual(code, 0)
         self.assertEqual(out, "hello, sample extension\nbuilt\n")
         self.assertRegex(
-            err, r"\A> hello\n  done in \d+\.\d\d s\n> build\n  done in \d+\.\d\d s\n\Z"
+            err, r"\A> hello\n  done in \d+\.\d\d s\n> bundle\n  done in \d+\.\d\d s\n\Z"
         )
 
     def test_failing_task_exits_one_with_its_line(self) -> None:
@@ -118,29 +120,29 @@ class CliTests(unittest.TestCase):
         self.assertEqual(out, "hello, sample extension\n")
 
     def test_flag_goes_to_the_task_before_it_not_a_dependency(self) -> None:
-        code, out, _ = self.run_main(["--project-dir", FIXTURE, "build", "--loud"])
+        code, out, _ = self.run_main(["--project-dir", FIXTURE, "bundle", "--loud"])
         self.assertEqual(code, 2)
         self.assertEqual(out, "")
 
     def test_two_tasks_with_their_own_flags(self) -> None:
-        code, out, _ = self.run_main(["--project-dir", FIXTURE, "hello", "--loud", "build"])
+        code, out, _ = self.run_main(["--project-dir", FIXTURE, "hello", "--loud", "bundle"])
         self.assertEqual(code, 0)
         self.assertEqual(out, "HELLO, SAMPLE EXTENSION\nbuilt\n")
 
     def test_repeated_task_merges_flags(self) -> None:
-        argv = ["--project-dir", FIXTURE, "build", "hello", "build", "hello", "--loud"]
+        argv = ["--project-dir", FIXTURE, "bundle", "hello", "bundle", "hello", "--loud"]
         code, out, _ = self.run_main(argv)
         self.assertEqual(code, 0)
         self.assertEqual(out, "HELLO, SAMPLE EXTENSION\nbuilt\n")
 
     def test_unknown_flag_exits_two_before_anything_runs(self) -> None:
-        argv = ["--project-dir", FIXTURE, "hello", "--nope", "build", "--x"]
+        argv = ["--project-dir", FIXTURE, "hello", "--nope", "bundle", "--x"]
         code, out, err = self.run_main(argv)
         self.assertEqual(code, 2)
         self.assertEqual(out, "")
         self.assertEqual(
             err,
-            "sedaia-build: error: invalid task flags: build --x (not declared), "
+            "sedaia-build: error: invalid task flags: bundle --x (not declared), "
             "hello --nope (not declared)\n",
         )
 
@@ -205,10 +207,13 @@ class CliEnvironmentTests(unittest.TestCase):
         self.assertNotIn(SENTINEL, out + err)
         self.assertIn("x push: rejected ***", err)
 
-    def test_fixture_env_task_shows_no_keys(self) -> None:
+    def test_fixture_env_task_lists_only_the_toolchain_keys(self) -> None:
         code, out, _ = self.run_main(["--project-dir", FIXTURE, "env"])
         self.assertEqual(code, 0)
-        self.assertEqual(out, "no environment keys declared\n")
+        keys = [line.split()[0] for line in out.splitlines()]
+        self.assertEqual(
+            keys, ["BLENDER_PATH", "LOCALAPPDATA", "SEDAIA_BUILD_CACHE", "XDG_CACHE_HOME"]
+        )
 
     run_main = CliTests.run_main
 

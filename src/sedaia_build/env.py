@@ -53,10 +53,11 @@ class EnvSource(Protocol):
 
 @dataclass(frozen=True)
 class CommandResult:
-    """The exit code and standard output of a finished command."""
+    """The exit code and output of a finished command (`stderr` is empty if not captured)."""
 
     returncode: int
     stdout: str
+    stderr: str = ""
 
 
 class CommandRunner(Protocol):
@@ -73,7 +74,7 @@ class CommandRunner(Protocol):
 def run_command(argv: Sequence[str]) -> CommandResult:
     """The real `CommandRunner`: `subprocess.run` with captured output and no shell."""
     completed = subprocess.run(list(argv), capture_output=True, text=True, check=False)
-    return CommandResult(completed.returncode, completed.stdout)
+    return CommandResult(completed.returncode, completed.stdout, completed.stderr)
 
 
 class MappingSource:

@@ -85,3 +85,10 @@ class ManifestError(SedaiaBuildError):
 
     Pattern: none (exception type).
     """
+
+
+class BuildError(SedaiaBuildError):
+    """Fetching Blender's build scripts or running a validate or build command failed.
+
+    Pattern: none (exception type).
+    """

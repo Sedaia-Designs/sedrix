@@ -31,3 +31,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `project.configure(blender.Extension)` describe the manifest with values checked as they are
   set, and a `manifest` task writes `blender_manifest.toml` deterministically into the source
   folder; `manifest --check` fails when the file on disk is out of date.
+  A tagline or permission reason is checked with Blender's own rule: no leading or trailing
+  whitespace, no control characters, and a last character that is a letter, a digit, `)`, `]`
+  or `}`.
+- A `blender.Toolchain` configuration that pins the Blender version and adds `validate` and
+  `build` tasks. `build` writes `<id>-<version>.zip` (or `package_name`) into `output_dir`
+  (default `dist`). The default runner downloads Blender's `blender_ext.py` and `tags.py` for the
+  pinned version, checks their SHA-256 (a built-in table for Blender 5.1.0 to 5.3.1, or
+  `blender_ext_sha256` and `tags_sha256`), caches them (`SEDAIA_BUILD_CACHE` sets the folder) and
+  re-checks them before every run; `runner = Runner.BLENDER` uses the Blender at `BLENDER_PATH`
+  instead, after checking its version. Failures are reported as build errors.

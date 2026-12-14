@@ -3,19 +3,35 @@
 Pattern: Builder (`Extension` and its parts are configured field by field and validated as
 they are set, through `sedaia_build.config`), Strategy (`Extension` is a plugin a project
 applies), Adapter (`render_manifest` turns the typed configuration into Blender's TOML text),
-Facade (`ManifestStore` hides the file system behind two calls).
+Facade (`ManifestStore` hides the file system behind two calls), and for the build side
+`Toolchain` (Builder) and `register_build_tasks` (Strategy: the downloader, command runner and
+build runner are injected; the scripts, cache and runners live in `blender_tools`).
 """
 
 import re
-import string
+import sys
+import unicodedata
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Protocol, cast
 
 from sedaia_build.config import Check, Validated, non_empty_text, setting, text_list
-from sedaia_build.env import refuse_secrets
-from sedaia_build.errors import ConfigurationError, ManifestError
+from sedaia_build.env import CommandRunner, refuse_secrets, run_command
+from sedaia_build.errors import BuildError, ConfigurationError, ManifestError
+from sedaia_build.lazy import Lazy, Prop, resolve
+from sedaia_build.plugins.blender_tools import (
+    KNOWN_SCRIPTS as KNOWN_SCRIPTS,
+    BlenderRunner,
+    BlenderScripts,
+    BuildRunner,
+    Downloader,
+    StandaloneRunner,
+    UrllibDownloader,
+    cache_folder,
+    is_sha256,
+    resolve_hashes,
+)
 from sedaia_build.tasks import Option
 from sedaia_build.version import Version
 
@@ -66,9 +82,16 @@ def _version(value: object) -> None:
 
 
 def _reason(value: object) -> None:
+    # Blender's pkg_manifest_validate_terse_description_or_error.
     non_empty_text(value)
-    if cast(str, value).rstrip()[-1] in string.punctuation:
-        raise ValueError("must not end with punctuation")
+    text = cast(str, value)
+    if text != text.strip():
+        raise ValueError("must not start or end with whitespace")
+    if any(unicodedata.category(char) == "Cc" for char in text):
+        raise ValueError("must not contain control characters")
+    last = text[-1]
+    if not (last.isalnum() or last in ")]}"):
+        raise ValueError("must end with a letter, a digit, or one of ')', ']' and '}'")
 
 
 def _tagline(value: object) -> None:
@@ -356,3 +379,178 @@ def register_manifest_task(project: "Project", store: ManifestStore) -> None:
         if current != text:
             store.write(path, text)
             print(f"wrote {shown}")
+
+
+class Runner(StrEnum):
+    """Which tool runs `validate` and `build`."""
+
+    STANDALONE = "standalone"
+    BLENDER = "blender"
+
+
+def _optional_sha256(value: object) -> None:
+    if not is_sha256(value):
+        raise ValueError("must be 64 lowercase hexadecimal digits")
+
+
+def _runner(value: object) -> None:
+    if not isinstance(value, Runner):
+        raise ValueError("must be a Runner")
+
+
+def _package_file_name(text: str) -> None:
+    if not text.endswith(".zip") or text == ".zip":
+        raise ValueError("must be a file name ending in .zip")
+    if "/" in text or "\\" in text or text in (".", "..") or Path(text).name != text:
+        raise ValueError("must be a bare file name, without folders")
+
+
+def _package_name(value: object) -> None:
+    if isinstance(value, Lazy):
+        return
+    if not isinstance(value, str):
+        raise ValueError("must be a string or a lazy string")
+    _package_file_name(value)
+
+
+@dataclass
+class Toolchain(Validated):
+    """The Blender version and tools that validate and build, edited with `project.configure`.
+
+    Pattern: Builder. `project.apply(blender.Toolchain)` applies `Extension` and registers
+    the `validate` and `build` tasks.
+    """
+
+    label = "blender.Toolchain"
+
+    blender: str | None = setting(_blender_version, required=True)
+    blender_ext_sha256: str | None = setting(_optional_sha256, nullable=True)
+    tags_sha256: str | None = setting(_optional_sha256, nullable=True)
+    runner: Runner = setting(_runner, default=Runner.STANDALONE)
+    output_dir: str = setting(_source_dir, default="dist")
+    package_name: Prop[str] | None = setting(_package_name, nullable=True)
+
+    @classmethod
+    def apply(cls, project: "Project") -> None:
+        """Apply `Extension` and register the `validate` and `build` tasks."""
+        project.apply(Extension)
+        register_build_tasks(project, downloader=UrllibDownloader(), command_runner=run_command)
+
+    def validate(self) -> None:
+        """Raise `ConfigurationError` unless the toolchain is complete and valid."""
+        refuse_secrets(self, "toolchain")
+        self.validate_all()
+        missing = self.missing_required()
+        if missing:
+            raise ConfigurationError(f"{self.label}: required fields not set: {', '.join(missing)}")
+
+
+def _inside(root: Path, relative: str, field: str) -> Path:
+    folder = (root / relative).resolve()
+    if not folder.is_relative_to(root.resolve()):
+        raise ConfigurationError(
+            f"blender.Toolchain.{field}: must resolve inside the project (got {relative!r})"
+        )
+    return folder
+
+
+def register_build_tasks(
+    project: "Project",
+    *,
+    downloader: Downloader,
+    command_runner: CommandRunner,
+    platform: str | None = None,
+    home: Path | None = None,
+    python: str | None = None,
+) -> None:
+    """Register `validate` (after `manifest`) and `build` (after `validate`) on `project`.
+
+    `downloader` and `command_runner` are the outside world; `platform`, `home` and `python`
+    default to this machine's and exist so tests can pick a cache branch or an argv.
+    """
+    blender_path = project.env(
+        "BLENDER_PATH",
+        default=None,
+        description="Path to the Blender executable (used when blender.Toolchain.runner is 'blender')",
+    )
+    cache_override = project.env(
+        "SEDAIA_BUILD_CACHE",
+        default=None,
+        description="Folder for cached Blender build scripts (default: the user cache folder)",
+    )
+    local_app_data = project.env("LOCALAPPDATA", default=None, description="Windows local app data")
+    xdg_cache_home = project.env("XDG_CACHE_HOME", default=None, description="XDG cache folder")
+
+    def make_runner(toolchain: Toolchain) -> BuildRunner:
+        version = cast(str, toolchain.blender)
+        if toolchain.runner is Runner.BLENDER:
+            path = resolve(blender_path)
+            if not path:
+                raise ConfigurationError(
+                    "BLENDER_PATH is not set; it is needed when blender.Toolchain.runner is 'blender'"
+                )
+            return BlenderRunner(path, command_runner, version)
+        hashes = resolve_hashes(version, toolchain.blender_ext_sha256, toolchain.tags_sha256)
+        cache = cache_folder(
+            platform=sys.platform if platform is None else platform,
+            home=Path.home() if home is None else home,
+            override=resolve(cache_override),
+            local_app_data=resolve(local_app_data),
+            xdg_cache_home=resolve(xdg_cache_home),
+        )
+        scripts = BlenderScripts(downloader, cache)
+        return StandaloneRunner(scripts, command_runner, version, hashes, python)
+
+    def source_folder() -> Path:
+        extension = project.config(Extension)
+        extension.validate()
+        return manifest_path(project.root, extension).parent
+
+    @project.task(
+        "validate",
+        depends_on=["manifest"],
+        description="Validate the extension with Blender's own checks",
+    )
+    def validate() -> None:
+        toolchain = project.config(Toolchain)
+        toolchain.validate()
+        source = source_folder()
+        output = make_runner(toolchain).validate(source)
+        if output:
+            print(output)
+
+    @project.task(
+        "build",
+        depends_on=["validate"],
+        description="Build the extension zip into the output folder",
+    )
+    def build() -> None:
+        toolchain = project.config(Toolchain)
+        toolchain.validate()
+        extension = project.config(Extension)
+        source = source_folder()
+        output_dir = _inside(project.root, toolchain.output_dir, "output_dir")
+        explicit = toolchain.package_name is not None
+        name = resolve(toolchain.package_name) if toolchain.package_name is not None else None
+        if name is not None:
+            try:
+                _package_file_name(name)
+            except ValueError as error:
+                raise ConfigurationError(
+                    f"blender.Toolchain.package_name: {error} (got {name!r})"
+                ) from None
+        else:
+            name = f"{extension.id}-{extension.version}.zip"
+        package = output_dir / name
+        runner = make_runner(toolchain)
+        try:
+            output_dir.mkdir(parents=True, exist_ok=True)
+        except OSError as error:
+            raise BuildError(f"cannot create {toolchain.output_dir}: {error.strerror or error}") from None
+        output = runner.build(source, output_dir, package if explicit else None)
+        if output:
+            print(output)
+        shown = package.relative_to(project.root.resolve()).as_posix()
+        if not package.is_file():
+            raise BuildError(f"the build finished but {shown} was not created")
+        print(f"built {shown}")
