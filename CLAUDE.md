@@ -100,6 +100,24 @@ uv run python -m unittest discover -s tests
 Tests never need Blender or the network. State which checks passed, and list what only a real
 run can prove (a `blender_ext.py` build, a forge release, a CI run).
 
+## Versioning
+
+The tool's own releases follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
+strictly.
+
+- Initial development uses `0.y.z`, starting at `0.1.0`; the public API may change at any time.
+  Bump the minor part (`0.1.0` → `0.2.0`) for breaking changes and new features, the patch part
+  (`0.1.0` → `0.1.1`) for compatible fixes only.
+- Pre-releases (`-alpha.N`, `-beta.N`, `-rc.N`) mark the run-up to a specific release, mainly
+  `1.0.0`: `0.9.0` → `1.0.0-alpha.1` → `1.0.0-beta.1` → `1.0.0-rc.1` → `1.0.0`. They are not
+  used for early development builds.
+- `1.0.0` declares the `build.py` API, plugin protocol and CLI stable; after it, breaking
+  changes need a major bump.
+- Python packaging uses PEP 440, not semver. `pyproject.toml` holds the PEP 440 form; git tags
+  (`v<version>`) and `CHANGELOG.md` headings hold the semver form. Plain `X.Y.Z` is the same in
+  both; pre-releases convert as `1.0.0-alpha.1` ↔ `1.0.0a1`, `-beta.2` ↔ `b2`, `-rc.1` ↔
+  `rc1`. Semver build metadata (`+...`) is not used, since PyPI rejects local versions.
+
 ## Git and documentation
 
 Inspect `git status --short --branch` before broad edits. Preserve staged, unstaged and
