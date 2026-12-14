@@ -92,3 +92,10 @@ class BuildError(SedaiaBuildError):
 
     Pattern: none (exception type).
     """
+
+
+class ChangelogError(SedaiaBuildError):
+    """The changelog file is missing or unreadable, or lacks or empties a needed section.
+
+    Pattern: none (exception type).
+    """

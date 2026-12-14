@@ -41,3 +41,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `blender_ext_sha256` and `tags_sha256`), caches them (`SEDAIA_BUILD_CACHE` sets the folder) and
   re-checks them before every run; `runner = Runner.BLENDER` uses the Blender at `BLENDER_PATH`
   instead, after checking its version. Failures are reported as build errors.
+- A changelog plugin: `project.apply(changelog.Changelog)` describes where the changelog is
+  (`path`, default `CHANGELOG.md`) and which `Section`s make the release notes. A section names
+  a heading such as `## [{version}]`, filled from its version (a pre-release falls back to the
+  final version's section), and runs to the next heading of the same or a higher level. A
+  `changelog` task prints the joined notes, and `changelog.notes(project)` gives them as a lazy
+  value for a release; a missing or empty section is reported by heading.
