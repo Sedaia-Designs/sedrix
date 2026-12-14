@@ -9,7 +9,7 @@ repository follow that repository's own agent guidelines, not this file.
 
 ## Layout
 
-- `src/sedaia-build` is the tool's package, built with the `uv_build` backend and marked typed
+- `src/sedaia_build` is the tool's package, built with the `uv_build` backend and marked typed
   by `py.typed`. The `sedaia-build` CLI entry point is still to come (plan step 1); follow
   the plan's names until they change there.
 - `pyproject.toml` holds the package metadata and `requires-python` (the supported floor);
