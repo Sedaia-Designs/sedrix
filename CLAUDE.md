@@ -20,7 +20,8 @@ repository follow that repository's own agent guidelines, not this file.
   the build target (plan step 2); tests never depend on Advanced-Character-Rig.
 - `CHANGELOG.md` records the tool's release notes, with an `Unreleased` section.
 - `LICENSE` is the GPL-3.0 text, matching `license` in `pyproject.toml`.
-- `.forgejo/workflows/ci.yml` runs the checks below on pull requests into `develop` and `main`.
+- `.forgejo/workflows/ci.yml` runs the checks below on pull requests into `develop`, `release/**`
+  and `main`.
 - `.claude/` holds the agent tooling: project skills in `.claude/skills/` (`python-blender-mentoring`,
   `edit-changelog`, `git-commit`, `run-plan`) and the `plan-step-executor` subagent in
   `.claude/agents/`. `.claude/settings.local.json` is personal and never committed.
@@ -121,18 +122,25 @@ strictly.
 ## Branching
 
 `main` is locked: it only ever receives finished releases. All work goes through the `develop`
-branch.
+branch, and each release is prepared and archived on its own `release/<version>` branch.
 
 - Start every change on a feature branch cut from an up-to-date `develop`, named
   `feature/<short-name>` (for example `feature/forgejo-publisher`). Keep one logical change per
   branch.
 - Never commit directly to `main` or `develop`. If the current branch is either one, create a
-  feature branch before committing.
+  feature branch before committing. Commit on a `release/` branch only to finalize that release.
 - Merge a feature branch into `develop` through a pull request. CI runs on that pull request,
   and the change merges only once the checks pass.
-- Finalize a release on `develop`: bump the version in `pyproject.toml`, move `Unreleased` into
-  the new version's `CHANGELOG.md` section, and let CI pass. Then open a pull request from
-  `develop` into `main`; the `v<version>` tag goes on the resulting commit on `main`.
+- To release, cut `release/<version>` from `develop` using the semver form (for example
+  `release/0.2.0` or `release/1.0.0-rc.1`). Finalize it there: bump the version in
+  `pyproject.toml`, move `Unreleased` into the new version's `CHANGELOG.md` section, and let CI
+  pass. A fix found while finalizing goes into the release branch through a pull request from a
+  `feature/` branch cut from it.
+- Merge the release branch into `main` through a pull request; the `v<version>` tag goes on the
+  resulting commit on `main`. Then merge the release branch back into `develop` so the version
+  bump, changelog and any release fixes are not lost.
+- Keep release branches after merging: they archive exactly what each release was. Never delete
+  or rewrite one.
 
 ## Git and documentation
 
