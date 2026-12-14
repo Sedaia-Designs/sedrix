@@ -1,0 +1,111 @@
+# Agent Guidelines
+
+This repository is the Sedaia Build System (`sedaia-build`): a small, typed Python build tool,
+designed first for Blender extensions with other Python project types to follow, configured
+from a project's `build.py` and extended by plugins. It is in early
+development; `.scratchbook/build-system.md` holds the plan, and its build order says what exists
+next. Advanced-Character-Rig is its first consumer and testing ground; steps done in that
+repository follow that repository's own agent guidelines, not this file.
+
+## Layout
+
+- `src/sedaia-build` is the tool's package, built with the `uv_build` backend and marked typed
+  by `py.typed`. The `sedaia-build` CLI entry point is still to come (plan step 1); follow
+  the plan's names until they change there.
+- `pyproject.toml` holds the package metadata and `requires-python` (the supported floor);
+  `uv.lock` pins the environment; `.python-version` picks the interpreter for local work,
+  which may be newer than the floor.
+- `tests/` holds the `unittest` suite. A small sample extension under `tests/fixtures/` is the
+  build target; tests never depend on Advanced-Character-Rig. Not created yet (plan step 1).
+- `CHANGELOG.md` records the tool's release notes, with an `Unreleased` section. Not created
+  yet (plan step 1).
+- `.claude/` holds the agent tooling: project skills in `.claude/skills/` (`python-blender-mentoring`,
+  `edit-changelog`, `git-commit`, `run-plan`) and the `plan-step-executor` subagent in
+  `.claude/agents/`. `.claude/settings.local.json` is personal and never committed.
+- `.scratchbook/` is gitignored and local: working plans for the `run-plan` skill
+  (`<plan>.md`) and their run logs (`<plan>-runs.md`), with finished plans in
+  `.scratchbook/archive/`. Never stage or force-add it.
+- `.idea/` holds PyCharm project settings. It is gitignored as a whole; never stage it.
+
+## Code rules
+
+- Python 3.13 or newer. Use its features where they help: PEP 695 generics and `type` aliases,
+  `typing.override`, `warnings.deprecated`.
+- Standard library only at runtime. Do not add a runtime dependency; development tools go in
+  the `dev` dependency group.
+- Pyright strict mode on the package. Keep public APIs fully typed.
+- A project's `build.py` reads like settings only. Behaviour belongs in plugins and in the
+  project's `build_logic/` package.
+- Anything that touches the outside world (git, HTTP, environment sources, the `blender_ext.py`
+  runner, the file system where practical) sits behind a `typing.Protocol`, so tests can swap
+  in a fake.
+- Use `StrEnum` (or `IntEnum`) with explicit values for fixed configuration. Use dictionaries
+  only for genuinely dynamic data, such as parsed JSON.
+- Avoid broad exception handling that hides programming errors. Turn outside errors into the
+  tool's own error types at the boundary.
+
+### Structure code with design patterns
+
+Build the package from these seven patterns. Name the pattern in the class or module docstring
+so reviewers can check the code against it.
+
+- **Builder**: objects with many options, configured step by step from working defaults and
+  validated as they are set. Example: the typed configuration `project.configure(T)` returns.
+- **Factory**: one place creates configured objects, so callers never repeat construction
+  details.
+- **Facade**: one class gives a subsystem a small, task-shaped API and hides its details.
+- **Adapter**: converts outside data shapes and errors into project types at the boundary, such
+  as `blender_ext.py` output, git output or forge API responses. Code past the adapter never
+  sees the raw shape.
+- **Strategy**: inject interchangeable behaviour as a callable or `typing.Protocol` instead of
+  branching on a type flag. Examples: plugins, forge publishers, environment sources.
+- **Observer**: producers notify subscribers through plain callbacks, such as task events the
+  CLI prints. Producers never import their subscribers.
+- **Singleton**: only for state that must exist once per process. Use a module-level instance
+  or function, not a metaclass or `__new__` override, and give tests a way to reset it.
+
+Pick the pattern that matches the problem; do not add classes or layers just to satisfy this
+rule. Pure functions, constants, enums and dataclasses need no justification. For anything else
+that fits no pattern, say why in its docstring.
+
+### Secrets
+
+- A secret's value must never reach the generated manifest, the release plan, CI outputs, logs,
+  task events or error messages. Errors name the key only.
+- Code gets a secret's value only through `Secret.reveal()`, at the point of use.
+- Send secrets to HTTP as an `Authorization` header, never in a URL; to subprocesses through
+  the child's environment, never `argv`.
+- Every feature that handles secrets has a test that uses a sentinel value and checks it never
+  appears in `str`, `repr`, errors, events or written output.
+- Never commit `.env.local` or real tokens, and never put personal data in test fixtures.
+
+## Development
+
+Use the `python-blender-mentoring` skill for Python, implementation, testing and review work,
+`edit-changelog` for release notes, `git-commit` only when asked to commit, and `run-plan` to
+carry out the next step of a plan in `.scratchbook/`. Teach meaningful design choices briefly
+while completing routine edits and checks.
+
+Run:
+
+```sh
+uv sync --group dev
+uv run python -m compileall -q src tests
+uv run pyright
+uv run python -m unittest discover -s tests
+```
+
+Until plan step 1 adds the `dev` group (with Pyright) and `tests/`, the last two commands
+cannot run yet; say so instead of reporting them as passed. Tests never need Blender or the
+network. State which checks passed, and list what only a real
+run can prove (a `blender_ext.py` build, a forge release, a CI run).
+
+## Git and documentation
+
+Inspect `git status --short --branch` before broad edits. Preserve staged, unstaged and
+untracked user work. Do not create a commit, push, tag, publish or release without an explicit
+request.
+
+Keep changes scoped. `README.md` states the project's intentions only until the tool is usable;
+do not add implementation details to it before then. Do not write session logs unless
+requested.

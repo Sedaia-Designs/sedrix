@@ -1,0 +1,16 @@
+[project]
+name = "sedaia-build"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "SakuraSedaia", email = "email@sakura-sedaia.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "pyright>=1.1.414",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.7,<0.12.0"]
+build-backend = "uv_build"
