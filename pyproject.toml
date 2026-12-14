@@ -29,3 +29,10 @@ strict = ["src"]
 pythonVersion = "3.13"
 venvPath = "."
 venv = ".venv"
+
+[[tool.pyright.executionEnvironments]]
+root = "tests/fixtures/sample_extension"
+extraPaths = ["src"]
+
+[[tool.pyright.executionEnvironments]]
+root = "."

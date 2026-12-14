@@ -1,0 +1,249 @@
+"""Tests for `Task`, `TaskRegistry`, `TaskRunner` and the task events."""
+
+import unittest
+from collections.abc import Callable, Iterable
+
+from sedaia_build.errors import (
+    ConfigurationError,
+    SedaiaBuildError,
+    TaskCycleError,
+    TaskFailedError,
+)
+from sedaia_build.tasks import (
+    RunFinished,
+    Task,
+    TaskEvent,
+    TaskFailed,
+    TaskFinished,
+    TaskRegistry,
+    TaskRunner,
+    TaskStarted,
+)
+
+
+class ScriptedClock:
+    def __init__(self, times: Iterable[float]) -> None:
+        self._times = iter(times)
+
+    def __call__(self) -> float:
+        return next(self._times)
+
+
+def make_runner(
+    tasks: Iterable[Task],
+    clock: Callable[[], float] = lambda: 0.0,
+) -> tuple[TaskRunner, list[TaskEvent]]:
+    registry = TaskRegistry()
+    for task in tasks:
+        registry.add(task)
+    events: list[TaskEvent] = []
+    return TaskRunner(registry, [events.append], clock), events
+
+
+def recorder(log: list[str], name: str) -> Callable[[], None]:
+    return lambda: log.append(name)
+
+
+def started(events: list[TaskEvent]) -> list[str]:
+    return [e.name for e in events if isinstance(e, TaskStarted)]
+
+
+class RegistryTests(unittest.TestCase):
+    def test_duplicate_name_is_rejected(self):
+        registry = TaskRegistry()
+        registry.add(Task("a", lambda: None))
+        with self.assertRaisesRegex(ConfigurationError, "'a'"):
+            registry.add(Task("a", lambda: None))
+
+    def test_iteration_and_all_are_sorted(self):
+        registry = TaskRegistry()
+        for name in ("c", "a", "b"):
+            registry.add(Task(name, lambda: None))
+        self.assertEqual([t.name for t in registry], ["a", "b", "c"])
+        self.assertEqual([t.name for t in registry.all()], ["a", "b", "c"])
+
+    def test_get(self):
+        registry = TaskRegistry()
+        task = Task("a", lambda: None)
+        registry.add(task)
+        self.assertIs(registry.get("a"), task)
+        with self.assertRaises(ConfigurationError):
+            registry.get("zzz")
+
+
+class OrderTests(unittest.TestCase):
+    def test_dependencies_run_first(self):
+        log: list[str] = []
+        runner, _ = make_runner(
+            [
+                Task("c", recorder(log, "c"), ("b",)),
+                Task("b", recorder(log, "b"), ("a",)),
+                Task("a", recorder(log, "a")),
+            ]
+        )
+        runner.run(["c"])
+        self.assertEqual(log, ["a", "b", "c"])
+
+    def test_only_requested_and_dependencies_run(self):
+        log: list[str] = []
+        runner, _ = make_runner(
+            [
+                Task("build", recorder(log, "build"), ("prep",)),
+                Task("prep", recorder(log, "prep")),
+                Task("other", recorder(log, "other")),
+            ]
+        )
+        runner.run(["build"])
+        self.assertEqual(log, ["prep", "build"])
+
+    def test_ties_run_alphabetically(self):
+        log: list[str] = []
+        runner, _ = make_runner([Task(n, recorder(log, n)) for n in ("z", "m", "a")])
+        runner.run(["z", "m", "a"])
+        self.assertEqual(log, ["a", "m", "z"])
+
+    def test_ties_among_ready_dependents(self):
+        log: list[str] = []
+        runner, _ = make_runner(
+            [
+                Task("root", recorder(log, "root")),
+                Task("y", recorder(log, "y"), ("root",)),
+                Task("x", recorder(log, "x"), ("root",)),
+            ]
+        )
+        runner.run(["y", "x"])
+        self.assertEqual(log, ["root", "x", "y"])
+
+    def test_name_requested_twice_runs_once(self):
+        log: list[str] = []
+        runner, _ = make_runner([Task("a", recorder(log, "a"))])
+        runner.run(["a", "a"])
+        self.assertEqual(log, ["a"])
+
+
+class PlanningErrorTests(unittest.TestCase):
+    def test_unknown_names_reported_together_before_any_event(self):
+        log: list[str] = []
+        runner, events = make_runner(
+            [Task("a", recorder(log, "a"), ("zeta", "alpha"))]
+        )
+        with self.assertRaises(ConfigurationError) as caught:
+            runner.run(["a", "missing"])
+        self.assertEqual(
+            str(caught.exception), "unknown tasks: 'alpha', 'missing', 'zeta'"
+        )
+        self.assertEqual(events, [])
+        self.assertEqual(log, [])
+
+    def test_unregistered_dependency_of_unrequested_task_is_ignored(self):
+        log: list[str] = []
+        runner, _ = make_runner(
+            [Task("a", recorder(log, "a")), Task("b", lambda: None, ("nope",))]
+        )
+        runner.run(["a"])
+        self.assertEqual(log, ["a"])
+
+    def test_two_task_cycle_message(self):
+        runner, events = make_runner(
+            [Task("a", lambda: None, ("b",)), Task("b", lambda: None, ("a",))]
+        )
+        with self.assertRaises(TaskCycleError) as caught:
+            runner.run(["a"])
+        self.assertIn(
+            str(caught.exception), ("task cycle: a -> b -> a", "task cycle: b -> a -> b")
+        )
+        self.assertEqual(events, [])
+
+    def test_three_task_cycle_message(self):
+        runner, _ = make_runner(
+            [
+                Task("a", lambda: None, ("c",)),
+                Task("b", lambda: None, ("a",)),
+                Task("c", lambda: None, ("b",)),
+            ]
+        )
+        with self.assertRaises(TaskCycleError) as caught:
+            runner.run(["a"])
+        message = str(caught.exception)
+        self.assertTrue(message.startswith("task cycle: "))
+        nodes = message.removeprefix("task cycle: ").split(" -> ")
+        self.assertEqual(len(nodes), 4)
+        self.assertEqual(nodes[0], nodes[-1])
+        self.assertEqual(set(nodes), {"a", "b", "c"})
+
+
+class EventTests(unittest.TestCase):
+    def test_events_in_order_with_scripted_clock(self):
+        runner, events = make_runner(
+            [Task("b", lambda: None, ("a",)), Task("a", lambda: None)],
+            ScriptedClock([10.0, 10.5, 20.0, 22.25]),
+        )
+        runner.run(["b"])
+        self.assertEqual(
+            events,
+            [
+                TaskStarted("a"),
+                TaskFinished("a", 0.5),
+                TaskStarted("b"),
+                TaskFinished("b", 2.25),
+                RunFinished(True),
+            ],
+        )
+
+    def test_sedaia_error_stops_run_and_becomes_task_failed_error(self):
+        log: list[str] = []
+        cause = SedaiaBuildError("boom")
+
+        def fail() -> None:
+            raise cause
+
+        runner, events = make_runner(
+            [
+                Task("a", fail),
+                Task("b", recorder(log, "b"), ("a",)),
+            ],
+            ScriptedClock([1.0]),
+        )
+        with self.assertRaises(TaskFailedError) as caught:
+            runner.run(["b"])
+        self.assertEqual(caught.exception.task, "a")
+        self.assertIs(caught.exception.cause, cause)
+        self.assertIs(caught.exception.__cause__, cause)
+        self.assertEqual(log, [])
+        self.assertEqual(
+            events, [TaskStarted("a"), TaskFailed("a", "boom"), RunFinished(False)]
+        )
+
+    def test_other_exception_propagates_unchanged(self):
+        def fail() -> None:
+            _ = 1 / 0
+
+        runner, events = make_runner([Task("a", fail)], ScriptedClock([1.0]))
+        with self.assertRaises(ZeroDivisionError):
+            runner.run(["a"])
+        self.assertEqual(
+            events,
+            [
+                TaskStarted("a"),
+                TaskFailed("a", "ZeroDivisionError: division by zero"),
+                RunFinished(False),
+            ],
+        )
+
+    def test_listeners_called_in_subscription_order(self):
+        calls: list[str] = []
+        registry = TaskRegistry()
+        registry.add(Task("a", lambda: None))
+        runner = TaskRunner(
+            registry,
+            [lambda e: calls.append(f"first {type(e).__name__}"),
+             lambda e: calls.append(f"second {type(e).__name__}")],
+            lambda: 0.0,
+        )
+        runner.run(["a"])
+        self.assertEqual(calls[:2], ["first TaskStarted", "second TaskStarted"])
+        self.assertEqual(calls[-2:], ["first RunFinished", "second RunFinished"])
+
+
+if __name__ == "__main__":
+    unittest.main()
