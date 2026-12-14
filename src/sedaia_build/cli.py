@@ -90,9 +90,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except TaskFailedError:
         return 1
     except (ConfigurationError, TaskCycleError) as error:
-        return _error(error)
+        return _error(project.redact(str(error)))
     except SedaiaBuildError as error:
-        print(f"sedaia-build: error: {error}", file=sys.stderr)
+        print(f"sedaia-build: error: {project.redact(str(error))}", file=sys.stderr)
         return 1
     return 0
 

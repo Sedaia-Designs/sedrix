@@ -19,3 +19,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A `sedaia-build [TASK ...]` command with `--project-dir`, `--list`, `--help` and
   `--version`; exit code 0 on success, 1 when a task fails and 2 for usage or configuration
   errors.
+- Environment keys and secrets: `project.env(...)` and `project.secret(...)`, read from the
+  process environment, `.env.local` and (secrets, macOS) the Keychain; tasks name the keys
+  they need and every missing one is reported before anything runs; an `env` task lists them;
+  a `Secret` never shows its value in text, errors, task output or JSON, and CI runs mask it.

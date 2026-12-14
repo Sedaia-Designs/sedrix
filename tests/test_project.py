@@ -200,7 +200,7 @@ class TaskTests(unittest.TestCase):
         @project.task()
         def build_extension() -> None: ...
 
-        self.assertEqual([t.name for t in project.tasks], ["build-extension"])
+        self.assertEqual([t.name for t in project.tasks], ["build-extension", "env"])
 
     def test_explicit_name_description_and_depends_on(self):
         project = make_project()

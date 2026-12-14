@@ -6,11 +6,18 @@ Pattern: Facade (`Project`), Builder (`Project.configure`), Strategy (`Plugin`).
 import dataclasses
 import os
 import time
-from collections.abc import Callable, Generator, Iterable
+from collections.abc import Callable, Generator, Iterable, Mapping
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
-from typing import Any, Protocol, cast
+from typing import Any, Protocol, TextIO, cast, overload
 
+from sedaia_build.env import (
+    NO_DEFAULT,
+    CommandRunner,
+    Env,
+    Environment,
+    Secret,
+)
 from sedaia_build.errors import ConfigurationError
 from sedaia_build.tasks import (
     Task,
@@ -42,6 +49,10 @@ class Project:
         build_file: str | os.PathLike[str],
         *,
         clock: Callable[[], float] = time.perf_counter,
+        environ: Mapping[str, str] | None = None,
+        platform: str | None = None,
+        command_runner: CommandRunner | None = None,
+        mask_stream: TextIO | None = None,
     ) -> None:
         self.root = Path(build_file).resolve().parent
         self._clock = clock
@@ -49,6 +60,16 @@ class Project:
         self._listeners: list[TaskListener] = []
         self._configs: dict[type, object] = {}
         self._applied: list[Plugin] = []
+        self._environment = Environment(
+            self.root,
+            environ=environ,
+            platform=platform,
+            runner=command_runner,
+            mask_stream=mask_stream,
+        )
+        self._registry.add(
+            Task("env", self._print_environment, description="List environment keys and secrets")
+        )
 
     @property
     def tasks(self) -> TaskRegistry:
@@ -78,19 +99,60 @@ class Project:
             self._configs[kind] = _create(kind)
         return cast(T, self._configs[kind])
 
+    @overload
+    def env(self, key: str, *, description: str = "") -> Env[str]: ...
+
+    @overload
+    def env(self, key: str, *, default: str, description: str = "") -> Env[str]: ...
+
+    @overload
+    def env(self, key: str, *, default: None, description: str = "") -> Env[str | None]: ...
+
+    @overload
+    def env[T](
+        self, key: str, *, parse: Callable[[str], T], description: str = ""
+    ) -> Env[T]: ...
+
+    @overload
+    def env[T, D](
+        self, key: str, *, default: D, parse: Callable[[str], T], description: str = ""
+    ) -> Env[T | D]: ...
+
+    def env(
+        self,
+        key: str,
+        *,
+        default: object = NO_DEFAULT,
+        parse: Callable[[str], Any] | None = None,
+        description: str = "",
+    ) -> Env[Any]:
+        """Declare environment key `key`; the same key declared the same way returns one `Env`."""
+        return self._environment.env(key, default=default, parse=parse, description=description)
+
+    def secret(self, key: str, *, description: str = "") -> Secret:
+        """Declare secret `key`; its value is only reachable through `Secret.reveal()`."""
+        return self._environment.secret(key, description=description)
+
+    def redact(self, text: str) -> str:
+        """Replace every secret value resolved so far in `text` with `***`."""
+        return self._environment.redact(text)
+
     def task(
         self,
         name: str | None = None,
         *,
         depends_on: Iterable[str] = (),
         description: str = "",
+        env: Iterable[str] = (),
+        secrets: Iterable[str] = (),
     ) -> Callable[[Callable[[], None]], Callable[[], None]]:
         """Decorator registering a zero-argument callable as a task; returns it unchanged."""
         dependencies = tuple(depends_on)
+        requires = tuple(dict.fromkeys([*env, *secrets]))
 
         def decorator(fn: Callable[[], None]) -> Callable[[], None]:
             task_name = name if name is not None else getattr(fn, "__name__").replace("_", "-")
-            self._registry.add(Task(task_name, fn, dependencies, description))
+            self._registry.add(Task(task_name, fn, dependencies, description, requires))
             return fn
 
         return decorator
@@ -109,8 +171,17 @@ class Project:
 
     def run(self, *names: str) -> None:
         """Run the named tasks and their dependencies."""
-        runner = TaskRunner(self._registry, tuple(self._listeners), self._clock)
+        runner = TaskRunner(
+            self._registry,
+            tuple(self._listeners),
+            self._clock,
+            check_keys=self._environment.check,
+            redact=self._environment.redact,
+        )
         runner.run(names)
+
+    def _print_environment(self) -> None:
+        print(self._environment.listing())
 
 
 @contextmanager

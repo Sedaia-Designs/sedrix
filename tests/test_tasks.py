@@ -245,5 +245,58 @@ class EventTests(unittest.TestCase):
         self.assertEqual(calls[-2:], ["first RunFinished", "second RunFinished"])
 
 
+class RequirementHookTests(unittest.TestCase):
+    def test_check_keys_gets_planned_requirements_before_any_event(self) -> None:
+        registry = TaskRegistry()
+        registry.add(Task("a", lambda: None, requires=("Z", "K")))
+        registry.add(Task("b", lambda: None, depends_on=("a",), requires=("K",)))
+        registry.add(Task("c", lambda: None, requires=("NOT_PLANNED",)))
+        events: list[TaskEvent] = []
+        seen: list[list[str]] = []
+        runner = TaskRunner(
+            registry, [events.append], lambda: 0.0, check_keys=lambda keys: seen.append(list(keys))
+        )
+        runner.run(["b"])
+        self.assertEqual(seen, [["K", "Z"]])
+
+    def test_check_keys_failure_stops_before_events(self) -> None:
+        def refuse(keys: Iterable[str]) -> None:
+            raise ConfigurationError("no")
+
+        registry = TaskRegistry()
+        registry.add(Task("a", lambda: None))
+        events: list[TaskEvent] = []
+        runner = TaskRunner(registry, [events.append], lambda: 0.0, check_keys=refuse)
+        with self.assertRaises(ConfigurationError):
+            runner.run(["a"])
+        self.assertEqual(events, [])
+
+    def test_redact_applies_to_events_and_failed_error(self) -> None:
+        def sedaia() -> None:
+            raise SedaiaBuildError("bad hunter2")
+
+        def other() -> None:
+            raise ValueError("bad hunter2")
+
+        registry = TaskRegistry()
+        registry.add(Task("s", sedaia))
+        registry.add(Task("o", other))
+        events: list[TaskEvent] = []
+        runner = TaskRunner(
+            registry, [events.append], lambda: 0.0, redact=lambda t: t.replace("hunter2", "***")
+        )
+        with self.assertRaises(TaskFailedError) as caught:
+            runner.run(["s"])
+        self.assertEqual(str(caught.exception), "s: bad ***")
+        self.assertEqual(str(caught.exception.cause), "bad hunter2")
+        with self.assertRaises(ValueError):
+            runner.run(["o"])
+        failures = [e.message for e in events if isinstance(e, TaskFailed)]
+        self.assertEqual(failures, ["bad ***", "ValueError: bad ***"])
+
+    def test_task_failed_error_default_text_is_the_cause(self) -> None:
+        self.assertEqual(str(TaskFailedError("t", SedaiaBuildError("x"))), "t: x")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -3,6 +3,8 @@
 Pattern: none (exception types).
 """
 
+from collections.abc import Sequence
+
 
 class SedaiaBuildError(Exception):
     """Base for every error the tool raises on purpose.
@@ -45,7 +47,34 @@ class TaskFailedError(TaskError):
     Pattern: none (exception type).
     """
 
-    def __init__(self, task: str, cause: SedaiaBuildError) -> None:
-        super().__init__(f"{task}: {cause}")
+    def __init__(self, task: str, cause: SedaiaBuildError, message: str | None = None) -> None:
+        """`message` replaces `str(cause)` in the text, so a caller can pass a redacted one."""
+        super().__init__(f"{task}: {cause if message is None else message}")
         self.task = task
         self.cause = cause
+
+
+class SecretLeakError(SedaiaBuildError):
+    """Something tried to turn a `Secret` into text or data; names the key, never the value.
+
+    Pattern: none (exception type).
+    """
+
+
+class EnvError(SedaiaBuildError):
+    """An environment source or a parser failed; names the key, never a secret's value.
+
+    Pattern: none (exception type).
+    """
+
+
+class MissingKeysError(ConfigurationError):
+    """Declared environment keys have no value; lists every one by name and description.
+
+    Pattern: none (exception type).
+    """
+
+    def __init__(self, keys: Sequence[tuple[str, str]]) -> None:
+        listed = ", ".join(f"{key} ({text})" if text else key for key, text in keys)
+        super().__init__(f"missing environment keys: {listed}")
+        self.keys = tuple(key for key, _ in keys)

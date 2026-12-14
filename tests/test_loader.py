@@ -31,7 +31,7 @@ class LoaderTests(unittest.TestCase):
     def test_build_logic_import_works(self) -> None:
         project = load_project(FIXTURE)
         self.assertEqual([task.name for task in project.tasks], [
-            "broken", "build", "hello", "no-description"
+            "broken", "build", "env", "hello", "no-description"
         ])
 
     def test_sys_path_is_restored_after_success(self) -> None:

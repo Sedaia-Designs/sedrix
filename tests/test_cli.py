@@ -1,20 +1,24 @@
 """Tests for the ``sedaia-build`` command line."""
 
 import io
+import os
 import re
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from importlib.metadata import version
 from pathlib import Path
+from unittest import mock
 
 from sedaia_build.cli import main
 
+SENTINEL = "s3ntinel-VALUE-9f2c"
 FIXTURE = str(Path(__file__).parent / "fixtures" / "sample_extension")
 
 LISTING = (
     "broken          Always fails\n"
     "build           Build the sample extension\n"
+    "env             List environment keys and secrets\n"
     "hello           Say hello\n"
     "no-description\n"
 )
@@ -54,7 +58,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(out, LISTING)
 
-    def test_project_without_tasks_says_so(self) -> None:
+    def test_project_without_tasks_lists_only_env(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / "build.py").write_text(
                 "from sedaia_build import Project\nproject = Project(__file__)\n",
@@ -62,7 +66,7 @@ class CliTests(unittest.TestCase):
             )
             code, out, _ = self.run_main(["--project-dir", folder])
         self.assertEqual(code, 0)
-        self.assertEqual(out, "no tasks registered\n")
+        self.assertEqual(out, "env  List environment keys and secrets\n")
 
     def test_running_a_task_prints_progress_in_order(self) -> None:
         code, out, err = self.run_main(["--project-dir", FIXTURE, "build"])
@@ -94,6 +98,59 @@ class CliTests(unittest.TestCase):
         code, _, err = self.run_main(["--no-such-flag"])
         self.assertEqual(code, 2)
         self.assertIn("usage: sedaia-build", err)
+
+
+class CliEnvironmentTests(unittest.TestCase):
+    BUILD = (
+        "from sedaia_build import Project\n"
+        "project = Project(__file__)\n"
+        "token = project.secret('SEDAIA_TEST_TOKEN', description='test token')\n"
+        "@project.task(secrets=['SEDAIA_TEST_TOKEN'])\n"
+        "def push():\n"
+        "    raise __import__('sedaia_build').SedaiaBuildError('rejected ' + token.reveal())\n"
+    )
+
+    def run_in(self, environ: dict[str, str], argv: list[str]) -> tuple[int, str, str]:
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "build.py").write_text(self.BUILD, encoding="utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with (
+                mock.patch.dict(os.environ, environ),
+                mock.patch("sedaia_build.env.sys.platform", "linux"),
+                redirect_stdout(out),
+                redirect_stderr(err),
+            ):
+                os.environ.pop("SEDAIA_TEST_TOKEN", None)
+                os.environ.update(environ)
+                code = main(["--project-dir", folder, *argv])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_missing_key_exits_two_naming_it(self) -> None:
+        code, out, err = self.run_in({}, ["push"])
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertEqual(
+            err, "sedaia-build: error: missing environment keys: SEDAIA_TEST_TOKEN (test token)\n"
+        )
+
+    def test_env_task_lists_without_value(self) -> None:
+        code, out, err = self.run_in({"SEDAIA_TEST_TOKEN": SENTINEL}, ["env"])
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "SEDAIA_TEST_TOKEN  secret  environment  test token\n")
+        self.assertNotIn(SENTINEL, err)
+
+    def test_failing_task_output_is_redacted(self) -> None:
+        code, out, err = self.run_in({"SEDAIA_TEST_TOKEN": SENTINEL}, ["push"])
+        self.assertEqual(code, 1)
+        self.assertNotIn(SENTINEL, out + err)
+        self.assertIn("x push: rejected ***", err)
+
+    def test_fixture_env_task_shows_no_keys(self) -> None:
+        code, out, _ = self.run_main(["--project-dir", FIXTURE, "env"])
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "no environment keys declared\n")
+
+    run_main = CliTests.run_main
 
 
 if __name__ == "__main__":

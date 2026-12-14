@@ -4,12 +4,11 @@ Pattern: none (small value type).
 """
 
 from collections.abc import Callable
-from typing import final, override
+from typing import override
 
 _UNSET = object()
 
 
-@final
 class Lazy[T]:
     """A zero-argument callable whose result is computed once, on `get()`.
 

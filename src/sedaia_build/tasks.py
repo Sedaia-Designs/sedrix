@@ -25,6 +25,7 @@ class Task:
     action: Callable[[], None]
     depends_on: tuple[str, ...] = ()
     description: str = ""
+    requires: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -59,6 +60,14 @@ class RunFinished:
 
 type TaskEvent = TaskStarted | TaskFinished | TaskFailed | RunFinished
 type TaskListener = Callable[[TaskEvent], None]
+
+
+def _identity(text: str) -> str:
+    return text
+
+
+def _no_check(names: Iterable[str]) -> None:
+    del names
 
 
 class TaskRegistry:
@@ -102,7 +111,11 @@ class TaskRunner:
     """Runs requested tasks and their dependencies, announcing each step to listeners.
 
     Pattern: Observer (producer). Tasks run one at a time; among those ready, the
-    smallest name goes first, so runs are deterministic.
+    smallest name goes first, so runs are deterministic. `check_keys` receives every
+    environment key the planned tasks need (it raises if any is missing) and `redact`
+    cleans error text before it reaches an event or a `TaskFailedError`; both are injected
+    so this module never imports the environment. An exception that is not a
+    `SedaiaBuildError` still propagates with its own traceback, unredacted.
     """
 
     def __init__(
@@ -110,10 +123,15 @@ class TaskRunner:
         registry: TaskRegistry,
         listeners: Sequence[TaskListener],
         clock: Callable[[], float],
+        *,
+        check_keys: Callable[[Iterable[str]], None] = _no_check,
+        redact: Callable[[str], str] = _identity,
     ) -> None:
         self._registry = registry
         self._listeners = listeners
         self._clock = clock
+        self._check_keys = check_keys
+        self._redact = redact
 
     def run(self, names: Iterable[str]) -> None:
         """Run `names` and what they depend on.
@@ -155,6 +173,9 @@ class TaskRunner:
         except graphlib.CycleError as error:
             cycle: list[str] = error.args[1]
             raise TaskCycleError("task cycle: " + " -> ".join(cycle)) from error
+        self._check_keys(
+            sorted({key for name in graph for key in self._registry.get(name).requires})
+        )
         return sorter
 
     def _run_task(self, name: str) -> None:
@@ -164,11 +185,12 @@ class TaskRunner:
         try:
             task.action()
         except SedaiaBuildError as exc:
-            self._emit(TaskFailed(name, str(exc)))
+            message = self._redact(str(exc))
+            self._emit(TaskFailed(name, message))
             self._emit(RunFinished(False))
-            raise TaskFailedError(name, exc) from exc
+            raise TaskFailedError(name, exc, message) from exc
         except Exception as exc:
-            self._emit(TaskFailed(name, f"{type(exc).__name__}: {exc}"))
+            self._emit(TaskFailed(name, self._redact(f"{type(exc).__name__}: {exc}")))
             self._emit(RunFinished(False))
             raise
         self._emit(TaskFinished(name, self._clock() - started))
