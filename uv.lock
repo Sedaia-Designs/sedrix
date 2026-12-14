@@ -28,12 +28,16 @@ wheels = [
 name = "sedaia-build"
 version = "0.1.0"
 source = { editable = "." }
-dependencies = [
+
+[package.dev-dependencies]
+dev = [
     { name = "pyright" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pyright", specifier = ">=1.1.414" }]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pyright" }]
 
 [[package]]
 name = "typing-extensions"
