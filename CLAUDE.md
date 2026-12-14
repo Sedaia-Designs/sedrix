@@ -122,7 +122,8 @@ strictly.
 ## Branching
 
 `main` is locked: it only ever receives finished releases. All work goes through the `develop`
-branch, and each release is prepared and archived on its own `release/<version>` branch.
+branch, and each release is prepared and archived on its own `release/<version>` branch. History
+stays linear: the forge allows only rebase and fast-forward merges, never merge commits.
 
 - Start every change on a feature branch cut from an up-to-date `develop`, named
   `feature/<short-name>` (for example `feature/forgejo-publisher`). Keep one logical change per
@@ -136,9 +137,12 @@ branch, and each release is prepared and archived on its own `release/<version>`
   `pyproject.toml`, move `Unreleased` into the new version's `CHANGELOG.md` section, and let CI
   pass. A fix found while finalizing goes into the release branch through a pull request from a
   `feature/` branch cut from it.
-- Merge the release branch into `main` through a pull request; the `v<version>` tag goes on the
-  resulting commit on `main`. Then merge the release branch back into `develop` so the version
-  bump, changelog and any release fixes are not lost.
+- While a release branch is open, `develop` is frozen: merge no feature branches into it until
+  the release is back in `develop`. This keeps both release merges fast-forwards.
+- Merge the release branch into `main` through a pull request with a fast-forward merge; the
+  `v<version>` tag goes on the release's last commit, now the tip of `main`. Then fast-forward
+  `develop` to the release branch the same way, so the version bump, changelog and any release
+  fixes are not lost.
 - Keep release branches after merging: they archive exactly what each release was. Never delete
   or rewrite one.
 
