@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from sedrix.cli import main
+from sedrix.env import CI_FLAGS
 
 SENTINEL = "s3ntinel-VALUE-9f2c"
 FIXTURE = str(Path(__file__).parent / "fixtures" / "sample_extension")
@@ -182,7 +183,9 @@ class CliEnvironmentTests(unittest.TestCase):
                 redirect_stdout(out),
                 redirect_stderr(err),
             ):
-                os.environ.pop("SEDRIX_TEST_TOKEN", None)
+                # Outside CI, so a CI runner's own flags do not add `::add-mask::` lines.
+                for key in ("SEDRIX_TEST_TOKEN", *CI_FLAGS):
+                    os.environ.pop(key, None)
                 os.environ.update(environ)
                 code = main(["--project-dir", folder, *argv])
         return code, out.getvalue(), err.getvalue()
