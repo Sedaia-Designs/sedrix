@@ -20,7 +20,7 @@ repository follow that repository's own agent guidelines, not this file.
   the build target (plan step 2); tests never depend on Advanced-Character-Rig.
 - `CHANGELOG.md` records the tool's release notes, with an `Unreleased` section.
 - `LICENSE` is the GPL-3.0 text, matching `license` in `pyproject.toml`.
-- `.forgejo/workflows/ci.yml` runs the checks below on pull requests into `main`.
+- `.forgejo/workflows/ci.yml` runs the checks below on pull requests into `develop` and `main`.
 - `.claude/` holds the agent tooling: project skills in `.claude/skills/` (`python-blender-mentoring`,
   `edit-changelog`, `git-commit`, `run-plan`) and the `plan-step-executor` subagent in
   `.claude/agents/`. `.claude/settings.local.json` is personal and never committed.
@@ -117,6 +117,22 @@ strictly.
   (`v<version>`) and `CHANGELOG.md` headings hold the semver form. Plain `X.Y.Z` is the same in
   both; pre-releases convert as `1.0.0-alpha.1` ↔ `1.0.0a1`, `-beta.2` ↔ `b2`, `-rc.1` ↔
   `rc1`. Semver build metadata (`+...`) is not used, since PyPI rejects local versions.
+
+## Branching
+
+`main` is locked: it only ever receives finished releases. All work goes through the `develop`
+branch.
+
+- Start every change on a feature branch cut from an up-to-date `develop`, named
+  `feature/<short-name>` (for example `feature/forgejo-publisher`). Keep one logical change per
+  branch.
+- Never commit directly to `main` or `develop`. If the current branch is either one, create a
+  feature branch before committing.
+- Merge a feature branch into `develop` through a pull request. CI runs on that pull request,
+  and the change merges only once the checks pass.
+- Finalize a release on `develop`: bump the version in `pyproject.toml`, move `Unreleased` into
+  the new version's `CHANGELOG.md` section, and let CI pass. Then open a pull request from
+  `develop` into `main`; the `v<version>` tag goes on the resulting commit on `main`.
 
 ## Git and documentation
 

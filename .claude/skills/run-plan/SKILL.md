@@ -33,7 +33,9 @@ several steps.
    step's scope.
 4. **Check the tree** of the repository the step runs in. `git status` must be
    clean apart from files this plan owns, and the branch must be the one the
-   plan's work is on (the plan's header names it for other repositories). If there is
+   plan's work is on (the plan's header names it for other repositories). In this
+   repository that is a `feature/<short-name>` branch cut from `develop`, never `main`
+   or `develop` itself; create one if needed. If there is
    unrelated user work, don't touch it and tell the user it is there.
 5. Read enough of the code the step touches to brief someone else on it: the
    modules earlier steps built and the files the step will change.

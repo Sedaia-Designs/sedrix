@@ -31,6 +31,9 @@ Do not use Conventional Commits syntax such as `feat(scope): description`.
 3. Inspect `git status --short --branch`, `git diff --staged`, and `git diff`.
 4. Treat all existing changes as user work. Identify the exact files forming the requested logical change.
 5. Do not restore, reset, overwrite, or silently absorb unrelated work.
+6. Check the branch. Never commit on `main` or `develop`: if the current branch is either one,
+   create a `feature/<short-name>` branch first (`git switch -c feature/<short-name>` keeps the
+   pending changes), following the Branching section of `CLAUDE.md`.
 
 Do not assume every pending change belongs in one commit. Group changes by coherent behavior unless the user explicitly asks for one commit.
 

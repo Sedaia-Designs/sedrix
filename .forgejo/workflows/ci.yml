@@ -1,5 +1,5 @@
 # Validate the codebase on the self-hosted Forgejo runner for every pull
-# request into main (or by hand from the Actions tab).
+# request into develop or main (or by hand from the Actions tab).
 #
 # Runs the checks from CLAUDE.md (compile, Pyright, unit tests) and a smoke
 # run of the `sedrix` command on Python 3.13 and 3.14. It does not need
@@ -9,7 +9,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]   # only pull requests into main
+    branches: [develop, main]   # feature branches into develop, releases into main
   workflow_dispatch:
 
 concurrency:
