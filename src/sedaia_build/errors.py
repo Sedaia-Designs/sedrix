@@ -99,3 +99,10 @@ class ChangelogError(SedaiaBuildError):
 
     Pattern: none (exception type).
     """
+
+
+class GitError(SedaiaBuildError):
+    """A git command failed, or a git rule (release branch, clean tree, free tag) is broken.
+
+    Pattern: none (exception type).
+    """

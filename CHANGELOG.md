@@ -47,3 +47,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   final version's section), and runs to the next heading of the same or a higher level. A
   `changelog` task prints the joined notes, and `changelog.notes(project)` gives them as a lazy
   value for a release; a missing or empty section is reported by heading.
+- A git plugin: `project.apply(git.Git)` sets the `release_branch` (default `main`) and the
+  `remote` (default `origin`), both checked as git names, and registers a `git-check` task that
+  fails unless the current branch is the release branch and the working tree is clean
+  (untracked files count). In CI the branch comes from `GITHUB_REF`, which must be
+  `refs/heads/<name>`; elsewhere it comes from git, and a detached HEAD is an error.
+  `git.current_branch`, `git.describe`, `git.check_tag_free` and the other checks are functions
+  for a release to call; a tag must be absent locally and on the remote. Git failures are
+  reported as git errors.
