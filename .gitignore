@@ -14,3 +14,7 @@ wheels/
 
 # Scratch and Temp
 .scratchbook/
+
+# Local settings
+.env.local
+.claude/settings.local.json

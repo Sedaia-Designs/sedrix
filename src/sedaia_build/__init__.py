@@ -1,2 +1,1 @@
-def hello() -> str:
-    return "Hello from sedaia_build!"
+"""Sedaia Build System: a typed, plugin-extensible build tool for Blender extensions."""

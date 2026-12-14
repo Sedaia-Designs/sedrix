@@ -1,8 +1,10 @@
 [project]
 name = "sedaia-build"
 version = "0.1.0"
-description = "Add your description here"
+description = "A typed, plugin-extensible build tool for Blender extensions"
 readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
 authors = [
     { name = "SakuraSedaia", email = "email@sakura-sedaia.com" }
 ]
@@ -20,3 +22,10 @@ dev = [
 
 [project.scripts]
 sedaia-build = "sedaia_build.cli:main"
+
+[tool.pyright]
+include = ["src", "tests"]
+strict = ["src"]
+pythonVersion = "3.13"
+venvPath = "."
+venv = ".venv"

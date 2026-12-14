@@ -10,15 +10,17 @@ repository follow that repository's own agent guidelines, not this file.
 ## Layout
 
 - `src/sedaia_build` is the tool's package, built with the `uv_build` backend and marked typed
-  by `py.typed`. The `sedaia-build` CLI entry point is still to come (plan step 1); follow
-  the plan's names until they change there.
+  by `py.typed`. The `sedaia-build` CLI entry point (`cli.py`) is a skeleton with `--help` and
+  `--version`; its full form comes in plan step 2. Follow the plan's names until they change
+  there.
 - `pyproject.toml` holds the package metadata and `requires-python` (the supported floor);
   `uv.lock` pins the environment; `.python-version` picks the interpreter for local work,
   which may be newer than the floor.
-- `tests/` holds the `unittest` suite. A small sample extension under `tests/fixtures/` is the
-  build target; tests never depend on Advanced-Character-Rig. Not created yet (plan step 1).
-- `CHANGELOG.md` records the tool's release notes, with an `Unreleased` section. Not created
-  yet (plan step 1).
+- `tests/` holds the `unittest` suite. A small sample extension under `tests/fixtures/` will be
+  the build target (plan step 2); tests never depend on Advanced-Character-Rig.
+- `CHANGELOG.md` records the tool's release notes, with an `Unreleased` section.
+- `LICENSE` is the GPL-3.0 text, matching `license` in `pyproject.toml`.
+- `.forgejo/workflows/ci.yml` runs the checks below on pull requests into `main`.
 - `.claude/` holds the agent tooling: project skills in `.claude/skills/` (`python-blender-mentoring`,
   `edit-changelog`, `git-commit`, `run-plan`) and the `plan-step-executor` subagent in
   `.claude/agents/`. `.claude/settings.local.json` is personal and never committed.
@@ -95,9 +97,7 @@ uv run pyright
 uv run python -m unittest discover -s tests
 ```
 
-Until plan step 1 adds the `dev` group (with Pyright) and `tests/`, the last two commands
-cannot run yet; say so instead of reporting them as passed. Tests never need Blender or the
-network. State which checks passed, and list what only a real
+Tests never need Blender or the network. State which checks passed, and list what only a real
 run can prove (a `blender_ext.py` build, a forge release, a CI run).
 
 ## Git and documentation
