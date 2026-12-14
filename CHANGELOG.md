@@ -66,3 +66,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `package`, `prerelease`, `blender_version` and the extras) to the file named by
   `GITHUB_OUTPUT`; `--dry-run` prints the plan, writes nothing and reports git failures as
   warnings.
+- Forge publishing: `project.apply(forgejo.Forgejo)` and `project.apply(github.GitHub)` register
+  `publish-forgejo` and `publish-github`, which publish the plan from `release-plan` through the
+  forge's API: an annotated tag on the commit (`GITHUB_SHA` in CI, otherwise local `HEAD`), a
+  release with the package and the artifacts, then the release goes live. `--draft` leaves it a
+  draft and `--prerelease` marks it a pre-release. The tag and the release must not exist yet;
+  if any step fails, the release and the tag this run created are deleted again, and a failed
+  clean-up is added to the error. The token (`FORGEJO_TOKEN`, `GITHUB_TOKEN`) is required
+  before anything runs and only travels in the `Authorization` header; `server_url`,
+  `api_url` and `repository` come from the configuration or from `GITHUB_SERVER_URL`,
+  `GITHUB_API_URL` and `GITHUB_REPOSITORY`, and URLs must be `https`.

@@ -1,8 +1,10 @@
 """Tests for environment keys, secrets, their sources, masking, redaction and refusal."""
 
+import copy
 import dataclasses
 import io
 import json
+import pickle
 import tempfile
 import unittest
 from collections.abc import Mapping, Sequence
@@ -220,6 +222,29 @@ class SecretTests(TempProject):
         with self.assertRaisesRegex(MissingKeysError, r"missing environment keys: T \(the token\)"):
             secret.reveal()
 
+    def test_pickle_raises_naming_key_only(self) -> None:
+        secret = self.make({"T": SENTINEL}).secret("T")
+        secret.reveal()
+        for protocol in range(pickle.HIGHEST_PROTOCOL + 1):
+            with self.subTest(protocol=protocol):
+                with self.assertRaises(SecretLeakError) as caught:
+                    pickle.dumps(secret, protocol)
+                self.assertIn("T", str(caught.exception))
+                self.assertNotIn(SENTINEL, str(caught.exception))
+        with self.assertRaises(SecretLeakError):
+            secret.__reduce__()
+
+    def test_copy_and_deepcopy_return_the_same_secret(self) -> None:
+        secret = self.make({"T": SENTINEL}).secret("T")
+        self.assertIs(copy.copy(secret), secret)
+        self.assertIs(copy.deepcopy(secret), secret)
+
+    def test_copied_dataclass_shares_the_secret(self) -> None:
+        secret = self.make({"T": SENTINEL}).secret("T")
+        holder = Holder("n", secret)
+        self.assertIs(copy.copy(holder).token, secret)
+        self.assertIs(copy.deepcopy(holder).token, secret)
+
     def test_secret_has_no_dict(self) -> None:
         secret = self.make().secret("T")
         self.assertFalse(hasattr(secret, "__dict__"))
@@ -318,6 +343,102 @@ class MaskingTests(TempProject):
         with redirect_stdout(io.StringIO()):
             project.run("env")
         self.assertEqual(self.mask.getvalue(), "")
+
+
+@dataclasses.dataclass
+class Forge:
+    name: str = "forge"
+    token: Secret | None = None
+    nested: list[Secret] = dataclasses.field(default_factory=lambda: [])
+
+
+class SecretsFromTests(TempProject):
+    def register(self, project: Project, events: list[TaskEvent] | None = None) -> list[str]:
+        ran: list[str] = []
+        if events is not None:
+            project.subscribe(events.append)
+
+        @project.task(secrets_from=[Forge])
+        def publish() -> None:
+            ran.append("publish")
+
+        @project.task(secrets_from=[Forge])
+        def other() -> None:
+            ran.append("other")
+
+        @project.task(depends_on=["publish"])
+        def top() -> None:
+            ran.append("top")
+
+        return ran
+
+    def test_unset_secret_fails_planning_before_events(self) -> None:
+        project = self.make()
+        project.config(Forge).token = project.secret("FORGE_TOKEN", description="the token")
+        events: list[TaskEvent] = []
+        ran = self.register(project, events)
+        with self.assertRaises(MissingKeysError) as caught:
+            project.run("publish")
+        self.assertEqual(caught.exception.keys, ("FORGE_TOKEN",))
+        self.assertEqual(events, [])
+        self.assertEqual(ran, [])
+
+    def test_set_secret_passes(self) -> None:
+        project = self.make({"FORGE_TOKEN": SENTINEL})
+        project.config(Forge).token = project.secret("FORGE_TOKEN")
+        ran = self.register(project)
+        project.run("top")
+        self.assertEqual(ran, ["publish", "top"])
+
+    def test_token_reassigned_after_registration_is_checked(self) -> None:
+        project = self.make({"SECOND": SENTINEL})
+        first = project.secret("FIRST")
+        second = project.secret("SECOND")
+        project.config(Forge).token = first
+        ran = self.register(project)
+        project.config(Forge).token = second
+        project.run("publish")
+        self.assertEqual(ran, ["publish"])
+        project.config(Forge).token = first
+        with self.assertRaisesRegex(MissingKeysError, "FIRST"):
+            project.run("publish")
+
+    def test_tasks_outside_the_graph_are_not_checked(self) -> None:
+        project = self.make()
+        project.config(Forge).token = project.secret("FORGE_TOKEN")
+        project.task(name="plain")(lambda: None)
+        self.register(project)
+        project.run("plain")
+
+    def test_only_direct_secret_fields_count(self) -> None:
+        project = self.make()
+        project.config(Forge).nested = [project.secret("NESTED")]
+        ran = self.register(project)
+        project.run("publish")
+        self.assertEqual(ran, ["publish"])
+
+    def test_missing_keys_listed_together_with_requirements(self) -> None:
+        project = self.make()
+        project.config(Forge).token = project.secret("FORGE_TOKEN")
+        project.secret("OTHER")
+
+        @project.task(secrets=["OTHER"], secrets_from=[Forge])
+        def both() -> None:
+            raise AssertionError("must not run")
+
+        with self.assertRaises(MissingKeysError) as caught:
+            project.run("both")
+        self.assertEqual(caught.exception.keys, ("FORGE_TOKEN", "OTHER"))
+
+    def test_non_dataclass_type_is_a_configuration_error(self) -> None:
+        project = self.make()
+
+        @project.task(secrets_from=[int])
+        def go() -> None:
+            raise AssertionError("must not run")
+
+        with self.assertRaises(ConfigurationError):
+            project.run("go")
 
 
 class RequirementTests(TempProject):

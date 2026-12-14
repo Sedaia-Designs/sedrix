@@ -150,10 +150,13 @@ class Project:
         env: Iterable[str] = (),
         secrets: Iterable[str] = (),
         options: Iterable[Option] = (),
+        secrets_from: Iterable[type] = (),
     ) -> Callable[[Callable[[], None]], Callable[[], None]]:
         """Decorator registering a zero-argument callable as a task; returns it unchanged.
 
         `options` declares the boolean flags the task accepts; read them with `option`.
+        `secrets_from` names configuration types; when a run is planned, the key of every
+        `Secret` held directly in a field of their instances is checked like `secrets`.
         """
         dependencies = tuple(depends_on)
         flags = tuple(options)
@@ -163,11 +166,12 @@ class Project:
             listed = ", ".join(repr(flag) for flag in duplicates)
             raise ConfigurationError(f"duplicate task options: {listed}")
         requires = tuple(dict.fromkeys([*env, *secrets]))
+        config_types = tuple(dict.fromkeys(secrets_from))
 
         def decorator(fn: Callable[[], None]) -> Callable[[], None]:
             task_name = name if name is not None else getattr(fn, "__name__").replace("_", "-")
             self._registry.add(
-                Task(task_name, fn, dependencies, description, requires, flags)
+                Task(task_name, fn, dependencies, description, requires, flags, config_types)
             )
             return fn
 
@@ -208,6 +212,7 @@ class Project:
             self._clock,
             check_keys=self._environment.check,
             redact=self._environment.redact,
+            config_keys=self._secret_keys_of,
         )
         previous = self._runner
         self._runner = runner
@@ -215,6 +220,15 @@ class Project:
             runner.run(names, options)
         finally:
             self._runner = previous
+
+    def _secret_keys_of(self, kind: type) -> list[str]:
+        _require_dataclass(kind)
+        config = self.config(cast(type[object], kind))
+        return [
+            value.key
+            for field in dataclasses.fields(cast(Any, config))
+            if isinstance(value := getattr(config, field.name, None), Secret)
+        ]
 
     def _print_environment(self) -> None:
         print(self._environment.listing())

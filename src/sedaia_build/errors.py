@@ -113,3 +113,10 @@ class ReleaseError(SedaiaBuildError):
 
     Pattern: none (exception type).
     """
+
+
+class PublishError(SedaiaBuildError):
+    """A forge request failed or a publish step could not finish; never carries a secret's value.
+
+    Pattern: none (exception type).
+    """

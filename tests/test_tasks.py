@@ -261,6 +261,25 @@ class RequirementHookTests(unittest.TestCase):
         runner.run(["b"])
         self.assertEqual(seen, [["K", "Z"]])
 
+    def test_config_keys_hook_adds_keys_for_planned_tasks_only(self) -> None:
+        class A: ...
+
+        class B: ...
+
+        registry = TaskRegistry()
+        registry.add(Task("a", lambda: None, requires=("K",), secrets_from=(A,)))
+        registry.add(Task("b", lambda: None, secrets_from=(B,)))
+        seen: list[list[str]] = []
+        runner = TaskRunner(
+            registry,
+            [],
+            lambda: 0.0,
+            check_keys=lambda keys: seen.append(list(keys)),
+            config_keys=lambda kind: [f"{kind.__name__}_TOKEN"],
+        )
+        runner.run(["a"])
+        self.assertEqual(seen, [["A_TOKEN", "K"]])
+
     def test_check_keys_failure_stops_before_events(self) -> None:
         def refuse(keys: Iterable[str]) -> None:
             raise ConfigurationError("no")

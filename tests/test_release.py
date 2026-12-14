@@ -66,6 +66,10 @@ class FakeVcs:
         self.calls.append("describe")
         return "x"
 
+    def head(self) -> str:
+        self.calls.append("head")
+        return "a" * 40
+
 
 class Setup:
     """A temporary project with an extension, a toolchain and `release-plan` registered."""

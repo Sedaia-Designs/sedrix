@@ -27,6 +27,7 @@ _HEADS = "refs/heads/"
 _TAIL_LINES = 5
 _LISTED_PATHS = 5
 _FORBIDDEN = frozenset("~^:?*[\\")
+_SHA = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 _URL_USERINFO = re.compile(r"(\b[a-zA-Z][a-zA-Z0-9+.-]*://)[^/@\s]+@")
 
 
@@ -104,6 +105,10 @@ class Vcs(Protocol):
         """`git describe --tags --always`."""
         ...
 
+    def head(self) -> str:
+        """The full commit SHA HEAD points at."""
+        ...
+
 
 def _tail(text: str) -> str:
     """The last lines of git's stderr, with any `user:password@` in a URL masked."""
@@ -175,6 +180,13 @@ class GitCli:
         if not text:
             raise GitError("git describe gave no output")
         return text
+
+    def head(self) -> str:
+        result = self._run(["rev-parse", "--verify", "HEAD^{commit}"], "HEAD")
+        sha = result.stdout.strip()
+        if not _SHA.fullmatch(sha):
+            raise GitError("git rev-parse did not give a commit SHA for HEAD")
+        return sha
 
 
 def _real_vcs(project: "Project") -> Vcs:

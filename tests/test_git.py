@@ -72,6 +72,10 @@ class FakeVcs:
         self.calls.append("describe")
         return "r1-2-gabc"
 
+    def head(self) -> str:
+        self.calls.append("head")
+        return "a" * 40
+
 
 def project(environ: Mapping[str, str] | None = None) -> Project:
     return Project(ROOT / "build.py", environ=dict(environ or {}), platform="linux")
@@ -93,6 +97,29 @@ class GitCliTests(unittest.TestCase):
         cli, runner = self.cli(CommandResult(0, "feature/x\n"))
         self.assertEqual(cli.current_branch(), "feature/x")
         self.assertEqual(runner.calls, [[*C, "symbolic-ref", "--short", "-q", "HEAD"]])
+
+    def test_head_argv_and_sha(self) -> None:
+        sha = "0123456789abcdef" * 2 + "01234567"
+        cli, runner = self.cli(CommandResult(0, sha + "\n"))
+        self.assertEqual(cli.head(), sha)
+        self.assertEqual(runner.calls, [[*C, "rev-parse", "--verify", "HEAD^{commit}"]])
+
+    def test_head_accepts_sha256(self) -> None:
+        sha = "ab" * 32
+        cli, _ = self.cli(CommandResult(0, sha + "\n"))
+        self.assertEqual(cli.head(), sha)
+
+    def test_head_rejects_bad_output(self) -> None:
+        for output in ("", "main\n", "ABCDEF" * 7 + "ABCD\n", "a" * 39 + "\n", "a" * 41 + "\n"):
+            with self.subTest(output=output):
+                cli, _ = self.cli(CommandResult(0, output))
+                with self.assertRaises(GitError):
+                    cli.head()
+
+    def test_head_nonzero_exit_is_git_error(self) -> None:
+        cli, _ = self.cli(CommandResult(128, "", "fatal: no commit"))
+        with self.assertRaisesRegex(GitError, "exit code 128"):
+            cli.head()
 
     def test_detached_head_is_none(self) -> None:
         cli, _ = self.cli(CommandResult(1, ""))

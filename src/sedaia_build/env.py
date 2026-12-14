@@ -17,7 +17,7 @@ import sys
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol, TextIO, override
+from typing import Any, Protocol, SupportsIndex, TextIO, override
 
 from sedaia_build.errors import (
     ConfigurationError,
@@ -229,8 +229,8 @@ class Secret:
     """A declared secret. It cannot become text or data by accident.
 
     Pattern: none (a guarded value type). `str()` and `repr()` show `Secret(KEY=***)`,
-    `format()` and f-strings raise `SecretLeakError`, and `reveal()` is the only way to the
-    value. It is deliberately not a `Lazy`, so `resolve()` never yields the value.
+    `format()`, f-strings and pickling raise `SecretLeakError`, copies are the same object,
+    and `reveal()` is the only way to the value. It is deliberately not a `Lazy`, so `resolve()` never yields the value.
     """
 
     __slots__ = ("description", "key", "_environment")
@@ -258,6 +258,20 @@ class Secret:
     @override
     def __format__(self, format_spec: str) -> str:
         raise SecretLeakError(f"secret {self.key} cannot be formatted; use reveal() at the point of use")
+
+    @override
+    def __reduce_ex__(self, protocol: SupportsIndex) -> str | tuple[Any, ...]:
+        raise SecretLeakError(f"secret {self.key} cannot be pickled or copied by value")
+
+    @override
+    def __reduce__(self) -> str | tuple[Any, ...]:
+        raise SecretLeakError(f"secret {self.key} cannot be pickled or copied by value")
+
+    def __copy__(self) -> "Secret":
+        return self
+
+    def __deepcopy__(self, memo: dict[int, Any]) -> "Secret":
+        return self
 
 
 @dataclass(frozen=True)

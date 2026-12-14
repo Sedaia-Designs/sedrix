@@ -48,6 +48,7 @@ class Task:
     description: str = ""
     requires: tuple[str, ...] = ()
     options: tuple[Option, ...] = ()
+    secrets_from: tuple[type, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -86,6 +87,11 @@ type TaskListener = Callable[[TaskEvent], None]
 
 def _identity(text: str) -> str:
     return text
+
+
+def _no_config_keys(kind: type) -> Iterable[str]:
+    del kind
+    return ()
 
 
 def _no_check(names: Iterable[str]) -> None:
@@ -164,7 +170,9 @@ class TaskRunner:
     smallest name goes first, so runs are deterministic. `check_keys` receives every
     environment key the planned tasks need (it raises if any is missing) and `redact`
     cleans error text before it reaches an event or a `TaskFailedError`; both are injected
-    so this module never imports the environment. An exception that is not a
+    so this module never imports the environment. `config_keys` turns a configuration type
+    named in a task's `secrets_from` into the keys of the `Secret` fields it holds (it raises
+    `ConfigurationError` for a type that is not a dataclass); it runs at planning. An exception that is not a
     `SedaiaBuildError` still propagates with its own traceback, unredacted.
     """
 
@@ -176,12 +184,14 @@ class TaskRunner:
         *,
         check_keys: Callable[[Iterable[str]], None] = _no_check,
         redact: Callable[[str], str] = _identity,
+        config_keys: Callable[[type], Iterable[str]] = _no_config_keys,
     ) -> None:
         self._registry = registry
         self._listeners = listeners
         self._clock = clock
         self._check_keys = check_keys
         self._redact = redact
+        self._config_keys = config_keys
         self._current: tuple[str, frozenset[str]] | None = None
 
     def option(self, name: str) -> bool:
@@ -244,9 +254,13 @@ class TaskRunner:
             cycle: list[str] = error.args[1]
             raise TaskCycleError("task cycle: " + " -> ".join(cycle)) from error
         self._check_flags(names, flags)
-        self._check_keys(
-            sorted({key for name in graph for key in self._registry.get(name).requires})
-        )
+        keys: set[str] = set()
+        for name in graph:
+            task = self._registry.get(name)
+            keys.update(task.requires)
+            for kind in task.secrets_from:
+                keys.update(self._config_keys(kind))
+        self._check_keys(sorted(keys))
         return sorter
 
     def _check_flags(self, names: Sequence[str], flags: Mapping[str, frozenset[str]]) -> None:
