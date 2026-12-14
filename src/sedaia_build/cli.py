@@ -46,7 +46,50 @@ def _listing(project: Project) -> str:
     if not tasks:
         return "no tasks registered"
     width = max(len(task.name) for task in tasks)
-    return "\n".join(f"{task.name:<{width}}  {task.description}".rstrip() for task in tasks)
+    lines: list[str] = []
+    for task in tasks:
+        lines.append(f"{task.name:<{width}}  {task.description}".rstrip())
+        flag_width = max((len(option.name) for option in task.options), default=0)
+        lines.extend(
+            f"    {'--' + option.name:<{flag_width + 2}}  {option.description}".rstrip()
+            for option in task.options
+        )
+    return "\n".join(lines)
+
+
+_GLOBAL_FLAGS = frozenset({"--list", "--version", "--help", "-h"})
+
+
+def _split_argv(argv: Sequence[str]) -> tuple[list[str], list[str]]:
+    """Split `argv` at the first task name: global options before it, task part after."""
+    index = 0
+    while index < len(argv):
+        token = argv[index]
+        if token == "--project-dir":
+            index += 2
+        elif token.startswith("--project-dir=") or token in _GLOBAL_FLAGS:
+            index += 1
+        elif token.startswith("--"):
+            index += 1
+        else:
+            break
+    return list(argv[:index]), list(argv[index:])
+
+
+def _task_flags(tokens: Sequence[str]) -> tuple[list[str], dict[str, list[str]]]:
+    """Group task tokens: a `--flag` belongs to the task named before it."""
+    names: list[str] = []
+    flags: dict[str, list[str]] = {}
+    current = ""
+    for token in tokens:
+        if token.startswith("--"):
+            flags[current].append(token[2:])
+        else:
+            current = token
+            if current not in flags:
+                names.append(current)
+                flags[current] = []
+    return names, flags
 
 
 def _error(message: object) -> int:
@@ -58,14 +101,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line and return the process exit code."""
     parser = argparse.ArgumentParser(
         prog="sedaia-build",
+        usage="%(prog)s [--project-dir DIR] [--list] [--version] [--help] [TASK [--FLAG ...]] ...",
         description="A typed, plugin-extensible build tool for Blender extensions.",
+        epilog=(
+            "Every --flag after a task name belongs to that task, up to the next task name: "
+            "'sedaia-build manifest --check build' gives manifest the flag check. "
+            "Global options such as --project-dir must come before the first task name; "
+            "after one they are read as flags of that task."
+        ),
+        allow_abbrev=False,
     )
     parser.add_argument(
         "--version",
         action="version",
         version=f"%(prog)s {version('sedaia-build')}",
     )
-    parser.add_argument("tasks", nargs="*", metavar="TASK", help="tasks to run")
     parser.add_argument(
         "--project-dir",
         default=".",
@@ -73,20 +123,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="folder holding build.py (default: current directory)",
     )
     parser.add_argument("--list", action="store_true", help="list the project's tasks")
-    args = parser.parse_args(argv)
+    head, tail = _split_argv(sys.argv[1:] if argv is None else argv)
+    args = parser.parse_args(head)
+    task_names, task_flags = _task_flags(tail)
 
     try:
         project = load_project(args.project_dir)
     except SedaiaBuildError as error:
         return _error(error)
 
-    if args.list or not args.tasks:
+    if args.list or not task_names:
         print(_listing(project))
         return 0
 
     project.subscribe(TaskPrinter())
     try:
-        project.run(*args.tasks)
+        project.run(*task_names, options=task_flags)
     except TaskFailedError:
         return 1
     except (ConfigurationError, TaskCycleError) as error:

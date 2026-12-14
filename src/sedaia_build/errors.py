@@ -78,3 +78,10 @@ class MissingKeysError(ConfigurationError):
         listed = ", ".join(f"{key} ({text})" if text else key for key, text in keys)
         super().__init__(f"missing environment keys: {listed}")
         self.keys = tuple(key for key, _ in keys)
+
+
+class ManifestError(SedaiaBuildError):
+    """A manifest file is stale or missing, or could not be read or written.
+
+    Pattern: none (exception type).
+    """

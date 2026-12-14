@@ -10,6 +10,7 @@ from sedaia_build.errors import (
     TaskFailedError,
 )
 from sedaia_build.tasks import (
+    Option,
     RunFinished,
     Task,
     TaskEvent,
@@ -18,6 +19,7 @@ from sedaia_build.tasks import (
     TaskRegistry,
     TaskRunner,
     TaskStarted,
+    TaskView,
 )
 
 
@@ -300,3 +302,101 @@ class RequirementHookTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OptionTests(unittest.TestCase):
+    def test_valid_names(self) -> None:
+        for name in ["check", "dry-run", "py3", "a-1"]:
+            self.assertEqual(Option(name).name, name)
+
+    def test_invalid_names_are_rejected(self) -> None:
+        for name in ["", "Check", "dry_run", "-x", "x-", "a--b", "1a", "--check", "a b"]:
+            with self.subTest(name=name), self.assertRaises(ConfigurationError):
+                Option(name)
+
+
+def flagged(log: list[str], runner_box: list[TaskRunner], name: str, *flags: str) -> Task:
+    def action() -> None:
+        for flag in flags:
+            log.append(f"{name}:{flag}={runner_box[0].option(flag)}")
+
+    return Task(name, action, options=tuple(Option(flag) for flag in flags))
+
+
+class OptionRunTests(unittest.TestCase):
+    def build(self, *tasks: Task) -> tuple[TaskRunner, list[TaskEvent]]:
+        runner, events = make_runner(tasks)
+        return runner, events
+
+    def test_flag_set_and_unset(self) -> None:
+        log: list[str] = []
+        box: list[TaskRunner] = []
+        runner, _ = self.build(flagged(log, box, "a", "x", "y"))
+        box.append(runner)
+        runner.run(["a"], {"a": ["x"]})
+        self.assertEqual(log, ["a:x=True", "a:y=False"])
+
+    def test_dependency_does_not_see_requesters_flag(self) -> None:
+        log: list[str] = []
+        box: list[TaskRunner] = []
+        dep = flagged(log, box, "dep", "x")
+        top = Task("top", flagged(log, box, "top", "x").action, ("dep",), options=(Option("x"),))
+        runner, _ = self.build(dep, top)
+        box.append(runner)
+        runner.run(["top"], {"top": ["x"]})
+        self.assertEqual(log, ["dep:x=False", "top:x=True"])
+
+    def test_option_outside_a_run_and_undeclared(self) -> None:
+        runner, _ = self.build(Task("a", lambda: None))
+        with self.assertRaises(ConfigurationError):
+            runner.option("x")
+        seen: list[Exception] = []
+
+        def action() -> None:
+            try:
+                runner.option("x")
+            except ConfigurationError as error:
+                seen.append(error)
+
+        runner2, _ = self.build(Task("a", action))
+        runner = runner2
+        runner.run(["a"])
+        self.assertEqual(len(seen), 1)
+        with self.assertRaises(ConfigurationError):
+            runner.option("x")
+
+    def test_bad_flags_reported_together_before_any_event(self) -> None:
+        a = Task("a", lambda: None, options=(Option("x"),))
+        runner, events = self.build(a, Task("b", lambda: None), Task("c", lambda: None))
+        with self.assertRaises(ConfigurationError) as caught:
+            runner.run(["a", "b"], {"a": ["x", "y"], "b": ["z"], "c": ["w"]})
+        self.assertEqual(
+            str(caught.exception),
+            "invalid task flags: a --y (not declared), b --z (not declared), "
+            "c --w (task not requested)",
+        )
+        self.assertEqual(events, [])
+
+    def test_flags_for_a_dependency_only_are_not_requested(self) -> None:
+        a = Task("a", lambda: None, options=(Option("x"),))
+        runner, events = self.build(a, Task("b", lambda: None, ("a",)))
+        with self.assertRaises(ConfigurationError):
+            runner.run(["b"], {"a": ["x"]})
+        self.assertEqual(events, [])
+
+
+class TaskViewTests(unittest.TestCase):
+    def test_view_reads_but_cannot_add(self) -> None:
+        registry = TaskRegistry()
+        registry.add(Task("b", lambda: None))
+        registry.add(Task("a", lambda: None))
+        view = TaskView(registry)
+        self.assertEqual([t.name for t in view], ["a", "b"])
+        self.assertEqual([t.name for t in view.all()], ["a", "b"])
+        self.assertEqual(len(view), 2)
+        self.assertIn("a", view)
+        self.assertNotIn("z", view)
+        self.assertEqual(view.get("a").name, "a")
+        with self.assertRaises(ConfigurationError):
+            view.get("z")
+        self.assertFalse(hasattr(view, "add"))

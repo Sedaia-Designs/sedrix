@@ -20,6 +20,9 @@ LISTING = (
     "build           Build the sample extension\n"
     "env             List environment keys and secrets\n"
     "hello           Say hello\n"
+    "    --loud  print in upper case\n"
+    "manifest        Write blender_manifest.toml from blender.Extension\n"
+    "    --check  write nothing; fail if the file is stale\n"
     "no-description\n"
 )
 
@@ -52,6 +55,12 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(out, LISTING)
         self.assertEqual(err, "")
+
+    def test_manifest_check_passes_on_the_committed_fixture_manifest(self) -> None:
+        code, _, err = self.run_main(["--project-dir", FIXTURE, "manifest", "--check"])
+        self.assertEqual(code, 0)
+        self.assertIn("> manifest\n", err)
+        self.assertNotIn("out of date", err)
 
     def test_no_tasks_lists_them_too(self) -> None:
         code, out, _ = self.run_main(["--project-dir", FIXTURE])
@@ -96,6 +105,57 @@ class CliTests(unittest.TestCase):
 
     def test_argparse_misuse_exits_two(self) -> None:
         code, _, err = self.run_main(["--no-such-flag"])
+        self.assertEqual(code, 2)
+        self.assertIn("usage: sedaia-build", err)
+
+    def test_task_flag_reaches_its_task(self) -> None:
+        code, out, _ = self.run_main(["--project-dir", FIXTURE, "hello", "--loud"])
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "HELLO, SAMPLE EXTENSION\n")
+
+    def test_task_without_flag_gets_false(self) -> None:
+        _, out, _ = self.run_main(["--project-dir", FIXTURE, "hello"])
+        self.assertEqual(out, "hello, sample extension\n")
+
+    def test_flag_goes_to_the_task_before_it_not_a_dependency(self) -> None:
+        code, out, _ = self.run_main(["--project-dir", FIXTURE, "build", "--loud"])
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+
+    def test_two_tasks_with_their_own_flags(self) -> None:
+        code, out, _ = self.run_main(["--project-dir", FIXTURE, "hello", "--loud", "build"])
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "HELLO, SAMPLE EXTENSION\nbuilt\n")
+
+    def test_repeated_task_merges_flags(self) -> None:
+        argv = ["--project-dir", FIXTURE, "build", "hello", "build", "hello", "--loud"]
+        code, out, _ = self.run_main(argv)
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "HELLO, SAMPLE EXTENSION\nbuilt\n")
+
+    def test_unknown_flag_exits_two_before_anything_runs(self) -> None:
+        argv = ["--project-dir", FIXTURE, "hello", "--nope", "build", "--x"]
+        code, out, err = self.run_main(argv)
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertEqual(
+            err,
+            "sedaia-build: error: invalid task flags: build --x (not declared), "
+            "hello --nope (not declared)\n",
+        )
+
+    def test_project_dir_after_a_task_is_a_task_flag(self) -> None:
+        code, out, err = self.run_main(["--project-dir", FIXTURE, "hello", f"--project-dir={FIXTURE}"])
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertIn("invalid task flags", err)
+
+    def test_help_documents_flag_placement(self) -> None:
+        _, out, _ = self.run_main(["--help"])
+        self.assertIn("before the first task name", out)
+
+    def test_unknown_flag_before_a_task_is_a_usage_error(self) -> None:
+        code, _, err = self.run_main(["--loud", "hello"])
         self.assertEqual(code, 2)
         self.assertIn("usage: sedaia-build", err)
 

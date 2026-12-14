@@ -20,10 +20,12 @@ from sedaia_build.env import (
 )
 from sedaia_build.errors import ConfigurationError
 from sedaia_build.tasks import (
+    Option,
     Task,
     TaskListener,
     TaskRegistry,
     TaskRunner,
+    TaskView,
 )
 
 
@@ -57,6 +59,8 @@ class Project:
         self.root = Path(build_file).resolve().parent
         self._clock = clock
         self._registry = TaskRegistry()
+        self._view = TaskView(self._registry)
+        self._runner: TaskRunner | None = None
         self._listeners: list[TaskListener] = []
         self._configs: dict[type, object] = {}
         self._applied: list[Plugin] = []
@@ -72,9 +76,9 @@ class Project:
         )
 
     @property
-    def tasks(self) -> TaskRegistry:
-        """The task registry, for listing."""
-        return self._registry
+    def tasks(self) -> TaskView:
+        """A read-only view of the registered tasks; register through `task`."""
+        return self._view
 
     def apply(self, *plugins: Plugin) -> None:
         """Apply each plugin once; one already applied (by identity) is skipped."""
@@ -145,14 +149,26 @@ class Project:
         description: str = "",
         env: Iterable[str] = (),
         secrets: Iterable[str] = (),
+        options: Iterable[Option] = (),
     ) -> Callable[[Callable[[], None]], Callable[[], None]]:
-        """Decorator registering a zero-argument callable as a task; returns it unchanged."""
+        """Decorator registering a zero-argument callable as a task; returns it unchanged.
+
+        `options` declares the boolean flags the task accepts; read them with `option`.
+        """
         dependencies = tuple(depends_on)
+        flags = tuple(options)
+        names = [flag.name for flag in flags]
+        duplicates = sorted({flag for flag in names if names.count(flag) > 1})
+        if duplicates:
+            listed = ", ".join(repr(flag) for flag in duplicates)
+            raise ConfigurationError(f"duplicate task options: {listed}")
         requires = tuple(dict.fromkeys([*env, *secrets]))
 
         def decorator(fn: Callable[[], None]) -> Callable[[], None]:
             task_name = name if name is not None else getattr(fn, "__name__").replace("_", "-")
-            self._registry.add(Task(task_name, fn, dependencies, description, requires))
+            self._registry.add(
+                Task(task_name, fn, dependencies, description, requires, flags)
+            )
             return fn
 
         return decorator
@@ -169,8 +185,23 @@ class Project:
 
         return unsubscribe
 
-    def run(self, *names: str) -> None:
-        """Run the named tasks and their dependencies."""
+    def option(self, name: str) -> bool:
+        """Whether the running task was given flag `name`.
+
+        Flags apply only to the task they were given to, not to its dependencies. Raises
+        `ConfigurationError` outside a run or for a flag the running task did not declare.
+        """
+        if self._runner is None:
+            raise ConfigurationError("options can only be read while a task runs")
+        return self._runner.option(name)
+
+    def run(self, *names: str, options: Mapping[str, Iterable[str]] | None = None) -> None:
+        """Run the named tasks and their dependencies.
+
+        `options` maps a task name to the flags it was given. A flag the task did not
+        declare, or flags for a task not among `names`, raise `ConfigurationError` before
+        anything runs.
+        """
         runner = TaskRunner(
             self._registry,
             tuple(self._listeners),
@@ -178,7 +209,12 @@ class Project:
             check_keys=self._environment.check,
             redact=self._environment.redact,
         )
-        runner.run(names)
+        previous = self._runner
+        self._runner = runner
+        try:
+            runner.run(names, options)
+        finally:
+            self._runner = previous
 
     def _print_environment(self) -> None:
         print(self._environment.listing())

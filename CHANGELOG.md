@@ -23,3 +23,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   process environment, `.env.local` and (secrets, macOS) the Keychain; tasks name the keys
   they need and every missing one is reported before anything runs; an `env` task lists them;
   a `Secret` never shows its value in text, errors, task output or JSON, and CI runs mask it.
+- Per-task flags: a task declares boolean `Option`s, the command line passes them after the
+  task name (`sedaia-build manifest --check`), `project.option(name)` reads them while the task
+  runs, and `--list` shows them under each task; undeclared flags are reported before anything
+  runs.
+- A Blender extension plugin: `project.apply(blender.Extension)` and
+  `project.configure(blender.Extension)` describe the manifest with values checked as they are
+  set, and a `manifest` task writes `blender_manifest.toml` deterministically into the source
+  folder; `manifest --check` fails when the file on disk is out of date.

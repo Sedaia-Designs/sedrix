@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from sedaia_build.errors import ConfigurationError
+from sedaia_build import Option
 from sedaia_build.project import Plugin, Project
 from sedaia_build.tasks import RunFinished, TaskEvent, TaskFinished, TaskStarted
 
@@ -191,6 +192,94 @@ class ApplyTests(unittest.TestCase):
         PingPlugin.count = PongPlugin.count = 0
         make_project().apply(PingPlugin)
         self.assertEqual((PingPlugin.count, PongPlugin.count), (1, 1))
+
+
+class ProjectOptionTests(unittest.TestCase):
+    def test_option_read_during_run_and_stored_on_task(self):
+        project = make_project()
+        seen: list[bool] = []
+
+        @project.task(options=[Option("check", "verify only")])
+        def manifest() -> None:
+            seen.append(project.option("check"))
+
+        self.assertEqual(project.tasks.get("manifest").options, (Option("check", "verify only"),))
+        project.run("manifest", options={"manifest": ["check"]})
+        project.run("manifest")
+        self.assertEqual(seen, [True, False])
+
+    def test_dependency_reads_false_for_its_own_flag(self):
+        project = make_project()
+        seen: list[tuple[str, bool]] = []
+
+        @project.task(options=[Option("x")])
+        def dep() -> None:
+            seen.append(("dep", project.option("x")))
+
+        @project.task(depends_on=["dep"], options=[Option("x")])
+        def top() -> None:
+            seen.append(("top", project.option("x")))
+
+        project.run("top", options={"top": ["x"]})
+        self.assertEqual(seen, [("dep", False), ("top", True)])
+
+    def test_option_outside_a_run_or_undeclared_raises(self):
+        project = make_project()
+        errors: list[str] = []
+
+        @project.task()
+        def plain() -> None:
+            try:
+                project.option("x")
+            except ConfigurationError as error:
+                errors.append(str(error))
+
+        with self.assertRaises(ConfigurationError):
+            project.option("x")
+        project.run("plain")
+        self.assertEqual(errors, ["task 'plain' does not declare option 'x'"])
+        with self.assertRaises(ConfigurationError):
+            project.option("x")
+
+    def test_state_resets_after_a_failing_task(self):
+        project = make_project()
+
+        @project.task(options=[Option("x")])
+        def boom() -> None:
+            raise ValueError("no")
+
+        with self.assertRaises(ValueError):
+            project.run("boom", options={"boom": ["x"]})
+        with self.assertRaises(ConfigurationError):
+            project.option("x")
+
+    def test_duplicate_option_names_are_rejected(self):
+        project = make_project()
+        with self.assertRaises(ConfigurationError) as caught:
+            project.task(options=[Option("x"), Option("y"), Option("x", "again")])
+        self.assertIn("'x'", str(caught.exception))
+
+    def test_run_rejects_undeclared_flags_before_any_event(self):
+        project = make_project()
+        events: list[TaskEvent] = []
+        project.subscribe(events.append)
+
+        @project.task()
+        def a() -> None: ...
+
+        with self.assertRaises(ConfigurationError) as caught:
+            project.run("a", options={"a": ["y"], "env": ["z"]})
+        self.assertEqual(
+            str(caught.exception),
+            "invalid task flags: a --y (not declared), env --z (task not requested)",
+        )
+        self.assertEqual(events, [])
+
+    def test_tasks_view_has_no_add(self):
+        project = make_project()
+        self.assertFalse(hasattr(project.tasks, "add"))
+        self.assertIn("env", project.tasks)
+        self.assertEqual(len(project.tasks), 1)
 
 
 class TaskTests(unittest.TestCase):
