@@ -22,10 +22,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from sedaia_build.env import CommandRunner
-from sedaia_build.errors import BuildError, ConfigurationError
+from sedrix.env import CommandRunner
+from sedrix.errors import BuildError, ConfigurationError
 
-CACHE_ENV = "SEDAIA_BUILD_CACHE"
+CACHE_ENV = "SEDRIX_CACHE"
 BLENDER_EXT_NAME = "blender_ext.py"
 TAGS_NAME = "tags.py"
 _BASE_URL = "https://raw.githubusercontent.com/blender/blender"
@@ -139,16 +139,16 @@ def cache_folder(
 ) -> Path:
     """The cache folder: `override` if set, else the platform's usual place.
 
-    darwin `~/Library/Caches/sedaia-build`, win32 `%LOCALAPPDATA%\\sedaia-build`, otherwise
-    `$XDG_CACHE_HOME/sedaia-build` or `~/.cache/sedaia-build`.
+    darwin `~/Library/Caches/sedrix`, win32 `%LOCALAPPDATA%\\sedrix`, otherwise
+    `$XDG_CACHE_HOME/sedrix` or `~/.cache/sedrix`.
     """
     if override:
         return Path(override)
     if platform == "darwin":
-        return home / "Library" / "Caches" / "sedaia-build"
+        return home / "Library" / "Caches" / "sedrix"
     if platform == "win32":
-        return Path(local_app_data or home / "AppData" / "Local") / "sedaia-build"
-    return Path(xdg_cache_home or home / ".cache") / "sedaia-build"
+        return Path(local_app_data or home / "AppData" / "Local") / "sedrix"
+    return Path(xdg_cache_home or home / ".cache") / "sedrix"
 
 
 @dataclass(frozen=True)

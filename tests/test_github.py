@@ -4,12 +4,12 @@ import io
 import json
 from contextlib import redirect_stderr, redirect_stdout
 
-from sedaia_build import Project
-from sedaia_build.errors import ConfigurationError, SedaiaBuildError, TaskFailedError
-from sedaia_build.http_client import HttpRequest, HttpResponse
-from sedaia_build.plugins.github import GitHub, GitHubPublisher, register_github_tasks
-from sedaia_build.plugins.publish import ReleaseRef
-from sedaia_build.tasks import RunFinished, TaskEvent, TaskFailed
+from sedrix import Project
+from sedrix.errors import ConfigurationError, SedrixError, TaskFailedError
+from sedrix.http_client import HttpRequest, HttpResponse
+from sedrix.plugins.github import GitHub, GitHubPublisher, register_github_tasks
+from sedrix.plugins.publish import ReleaseRef
+from sedrix.tasks import RunFinished, TaskEvent, TaskFailed
 from tests.forge_support import SENTINEL, SHA, TAG, FakeOpener, FakeVcs, ProjectCase, reply
 
 API = "https://api.github.com"
@@ -61,7 +61,7 @@ class GitHubCase(ProjectCase):
             project.run("publish-github", options={"publish-github": list(flags)} if flags else None)
         return out.getvalue()
 
-    def fails(self, project: Project) -> SedaiaBuildError:
+    def fails(self, project: Project) -> SedrixError:
         with self.assertRaises(TaskFailedError) as caught:
             self.go(project)
         return caught.exception.cause
@@ -93,7 +93,7 @@ class ConfigTests(ProjectCase):
         self.assertEqual(token.key, "GITHUB_TOKEN")
 
     def test_both_forges_can_be_applied_together(self) -> None:
-        from sedaia_build.plugins.forgejo import Forgejo
+        from sedrix.plugins.forgejo import Forgejo
 
         project = self.make_project()
         project.apply(Forgejo, GitHub)

@@ -18,8 +18,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Protocol, override
 
-from sedaia_build.env import json_default, refuse_secrets
-from sedaia_build.errors import PublishError
+from sedrix.env import json_default, refuse_secrets
+from sedrix.errors import PublishError
 
 _MASK = "***"
 _BODY_CHARS = 200

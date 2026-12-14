@@ -10,10 +10,10 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from sedaia_build import Project, Version, lazy
-from sedaia_build.env import CommandResult
-from sedaia_build.errors import BuildError, ConfigurationError, TaskFailedError
-from sedaia_build.plugins.blender import (
+from sedrix import Project, Version, lazy
+from sedrix.env import CommandResult
+from sedrix.errors import BuildError, ConfigurationError, TaskFailedError
+from sedrix.plugins.blender import (
     Extension,
     FileManifestStore,
     Runner,
@@ -21,7 +21,7 @@ from sedaia_build.plugins.blender import (
     register_build_tasks,
     register_manifest_task,
 )
-from sedaia_build.plugins.blender_tools import (
+from sedrix.plugins.blender_tools import (
     KNOWN_SCRIPTS,
     BlenderScripts,
     ScriptHashes,
@@ -95,7 +95,7 @@ class Setup:
         self.downloader = downloader or FakeDownloader()
         self.commands = commands
         self.cache = self.folder / "cache"
-        env = {"SEDAIA_BUILD_CACHE": str(self.cache)} if environ is None else environ
+        env = {"SEDRIX_CACHE": str(self.cache)} if environ is None else environ
         self.project = Project(self.folder / "build.py", environ=env)
         (self.folder / "src").mkdir()
         register_manifest_task(self.project, FileManifestStore())
@@ -222,32 +222,32 @@ class CacheFolderTests(unittest.TestCase):
     def test_darwin(self) -> None:
         self.assertEqual(
             cache_folder(platform="darwin", home=self.home),
-            self.home / "Library" / "Caches" / "sedaia-build",
+            self.home / "Library" / "Caches" / "sedrix",
         )
 
     def test_windows(self) -> None:
         self.assertEqual(
             cache_folder(platform="win32", home=self.home, local_app_data="/appdata"),
-            Path("/appdata") / "sedaia-build",
+            Path("/appdata") / "sedrix",
         )
         self.assertEqual(
             cache_folder(platform="win32", home=self.home),
-            self.home / "AppData" / "Local" / "sedaia-build",
+            self.home / "AppData" / "Local" / "sedrix",
         )
 
     def test_linux(self) -> None:
         self.assertEqual(
             cache_folder(platform="linux", home=self.home, xdg_cache_home="/xdg"),
-            Path("/xdg") / "sedaia-build",
+            Path("/xdg") / "sedrix",
         )
         self.assertEqual(
-            cache_folder(platform="linux", home=self.home), self.home / ".cache" / "sedaia-build"
+            cache_folder(platform="linux", home=self.home), self.home / ".cache" / "sedrix"
         )
 
     def test_empty_override_is_unset(self) -> None:
         self.assertEqual(
             cache_folder(platform="linux", home=self.home, override=""),
-            self.home / ".cache" / "sedaia-build",
+            self.home / ".cache" / "sedrix",
         )
 
 
@@ -512,11 +512,11 @@ class StandaloneTaskTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             setup = Setup(folder, FakeCommands(), environ={"XDG_CACHE_HOME": str(Path(folder) / "xdg")})
             setup.run("validate")
-            self.assertTrue((Path(folder) / "xdg" / "sedaia-build" / "blender-scripts").is_dir())
+            self.assertTrue((Path(folder) / "xdg" / "sedrix" / "blender-scripts").is_dir())
         with tempfile.TemporaryDirectory() as folder:
             setup = Setup(folder, FakeCommands(), environ={}, platform="darwin")
             setup.run("validate")
-            self.assertTrue((Path(folder) / "home" / "Library" / "Caches" / "sedaia-build").is_dir())
+            self.assertTrue((Path(folder) / "home" / "Library" / "Caches" / "sedrix").is_dir())
 
     def test_non_zero_exit_reports_the_last_stderr_lines(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

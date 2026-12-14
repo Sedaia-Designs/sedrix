@@ -1,7 +1,7 @@
 """The changelog plugin: release notes cut from a changelog file, and the `changelog` task.
 
 Pattern: Builder (`Changelog` is configured field by field and validated as it is set,
-through `sedaia_build.config`), Strategy (`Changelog` is a plugin a project applies, and
+through `sedrix.config`), Strategy (`Changelog` is a plugin a project applies, and
 `ChangelogReader` is the injected way to read the file), Adapter (`FileChangelogReader` turns
 `OSError` and bad UTF-8 into the tool's errors), and Facade (`notes` hands a release a single
 lazy string and hides the reading, matching and joining). The matching and joining are pure
@@ -14,13 +14,13 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Protocol
 
-from sedaia_build.config import Validated, setting
-from sedaia_build.errors import ChangelogError, ConfigurationError
-from sedaia_build.lazy import Lazy, Prop, resolve
-from sedaia_build.version import Version
+from sedrix.config import Validated, setting
+from sedrix.errors import ChangelogError, ConfigurationError
+from sedrix.lazy import Lazy, Prop, resolve
+from sedrix.version import Version
 
 if TYPE_CHECKING:
-    from sedaia_build.project import Project
+    from sedrix.project import Project
 
 DEFAULT_PATH = "CHANGELOG.md"
 PLACEHOLDER = "{version}"

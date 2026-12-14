@@ -8,11 +8,11 @@ from collections.abc import Callable, Mapping
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from sedaia_build import Project, Version
-from sedaia_build.http_client import HttpRequest, HttpResponse
-from sedaia_build.plugins import git
-from sedaia_build.plugins.blender import Extension, Toolchain
-from sedaia_build.plugins.release import ReleasePlan
+from sedrix import Project, Version
+from sedrix.http_client import HttpRequest, HttpResponse
+from sedrix.plugins import git
+from sedrix.plugins.blender import Extension, Toolchain
+from sedrix.plugins.release import ReleasePlan
 
 SENTINEL = "SENTINEL-SECRET-1234"
 SHA = "a1b2c3d4e5" * 4

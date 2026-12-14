@@ -11,23 +11,23 @@ from collections.abc import Mapping, Sequence
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from sedaia_build import Env, Project, Secret, bool_flag, resolve
-from sedaia_build.env import (
+from sedrix import Env, Project, Secret, bool_flag, resolve
+from sedrix.env import (
     CommandResult,
     DotEnvSource,
     Environment,
     json_default,
     refuse_secrets,
 )
-from sedaia_build.errors import (
+from sedrix.errors import (
     ConfigurationError,
     EnvError,
     MissingKeysError,
-    SedaiaBuildError,
+    SedrixError,
     SecretLeakError,
     TaskFailedError,
 )
-from sedaia_build.tasks import TaskEvent
+from sedrix.tasks import TaskEvent
 
 SENTINEL = "s3ntinel-VALUE-9f2c"
 
@@ -261,7 +261,7 @@ class KeychainTests(TempProject):
         self.make(platform="darwin", runner=runner).secret("T").reveal()
         self.assertEqual(
             runner.calls,
-            [["security", "find-generic-password", "-s", "sedaia-build", "-a", "T", "-w"]],
+            [["security", "find-generic-password", "-s", "sedrix", "-a", "T", "-w"]],
         )
         self.assertNotIn(SENTINEL, " ".join(runner.calls[0]))
 
@@ -624,15 +624,15 @@ class RedactionTests(TempProject):
 
         @project.task(secrets=["T"])
         def bad() -> None:
-            raise SedaiaBuildError(f"upload rejected {secret.reveal()}")
+            raise SedrixError(f"upload rejected {secret.reveal()}")
 
         with self.assertRaises(TaskFailedError) as caught:
             project.run("bad")
         self.assertEqual(str(caught.exception), "bad: upload rejected ***")
-        self.assertIsInstance(caught.exception.cause, SedaiaBuildError)
+        self.assertIsInstance(caught.exception.cause, SedrixError)
         self.assertNotIn(SENTINEL, repr(events))
 
-    def test_non_sedaia_errors_are_redacted_in_events(self) -> None:
+    def test_non_sedrix_errors_are_redacted_in_events(self) -> None:
         project = self.make({"T": SENTINEL})
         secret = project.secret("T")
         events: list[TaskEvent] = []
@@ -680,13 +680,13 @@ class SentinelTests(TempProject):
                     lambda: project.secret("T", description="other"),
                     lambda: project.env("T"),
                 ):
-                    with self.assertRaises(SedaiaBuildError) as caught:
+                    with self.assertRaises(SedrixError) as caught:
                         attempt()
                     texts.append(str(caught.exception))
 
                 @project.task(secrets=["T"])
                 def fail() -> None:
-                    raise SedaiaBuildError(f"server said {secret.reveal()}")
+                    raise SedrixError(f"server said {secret.reveal()}")
 
                 @project.task(secrets=["T"])
                 def crash() -> None:
@@ -722,7 +722,7 @@ class SentinelTests(TempProject):
             def go() -> None:
                 pass
 
-            with self.assertRaises(SedaiaBuildError) as caught:
+            with self.assertRaises(SedrixError) as caught:
                 project.run("go")
             self.assertNotIn(SENTINEL, str(caught.exception))
 

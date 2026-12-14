@@ -1,7 +1,7 @@
 """The git plugin: release branch, clean tree and tag checks, and the `git-check` task.
 
 Pattern: Builder (`Git` is configured field by field and validated as it is set, through
-`sedaia_build.config`), Strategy (`Vcs` is the injected way to ask a repository questions, so
+`sedrix.config`), Strategy (`Vcs` is the injected way to ask a repository questions, so
 tests swap in a fake), Adapter (`GitCli` turns git's exit codes and output into answers and
 `GitError`, so nothing past it sees either), and Facade (`current_branch`, `describe` and the
 `check_*` functions give a release small, task-shaped calls). Nothing runs git while
@@ -14,13 +14,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
-from sedaia_build.config import Validated, setting
-from sedaia_build.env import CI_FLAGS, Env, CommandResult, CommandRunner, bool_flag, run_command
-from sedaia_build.errors import GitError
-from sedaia_build.lazy import Lazy
+from sedrix.config import Validated, setting
+from sedrix.env import CI_FLAGS, Env, CommandResult, CommandRunner, bool_flag, run_command
+from sedrix.errors import GitError
+from sedrix.lazy import Lazy
 
 if TYPE_CHECKING:
-    from sedaia_build.project import Project
+    from sedrix.project import Project
 
 GITHUB_REF = "GITHUB_REF"
 _HEADS = "refs/heads/"

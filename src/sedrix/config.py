@@ -12,12 +12,12 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Any, ClassVar, cast, override
 
-from sedaia_build.errors import ConfigurationError
+from sedrix.errors import ConfigurationError
 
 type Check = Callable[[object], None]
 """Inspects one value and raises `ValueError` with the reason when it is not acceptable."""
 
-_SPEC_KEY = "sedaia_build.setting"
+_SPEC_KEY = "sedrix.setting"
 
 
 @dataclass(frozen=True)

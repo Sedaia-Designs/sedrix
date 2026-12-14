@@ -3,8 +3,8 @@
 import dataclasses
 import unittest
 
-from sedaia_build.lazy import Lazy, Prop, lazy, resolve
-from sedaia_build.project import Project
+from sedrix.lazy import Lazy, Prop, lazy, resolve
+from sedrix.project import Project
 
 
 class Counter:

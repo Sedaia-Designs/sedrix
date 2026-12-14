@@ -9,18 +9,18 @@ from collections.abc import Mapping
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from sedaia_build import Project, Version, lazy
-from sedaia_build.errors import (
+from sedrix import Project, Version, lazy
+from sedrix.errors import (
     ConfigurationError,
     GitError,
     ReleaseError,
     SecretLeakError,
-    SedaiaBuildError,
+    SedrixError,
     TaskFailedError,
 )
-from sedaia_build.plugins import blender, git
-from sedaia_build.plugins.blender import Extension, Toolchain, package_path
-from sedaia_build.plugins.release import (
+from sedrix.plugins import blender, git
+from sedrix.plugins.blender import Extension, Toolchain, package_path
+from sedrix.plugins.release import (
     Release,
     ReleasePlan,
     load_plan,
@@ -120,7 +120,7 @@ class Setup:
             self.project.run("release-plan", options=options)
         return out.getvalue(), err.getvalue()
 
-    def fails(self, *flags: str) -> SedaiaBuildError:
+    def fails(self, *flags: str) -> SedrixError:
         out, err = io.StringIO(), io.StringIO()
         options = {"release-plan": [flag.removeprefix("--") for flag in flags]} if flags else None
         with redirect_stdout(out), redirect_stderr(err), self.assertRaisesRegexHelper() as caught:
@@ -135,9 +135,9 @@ class _Catch:
     """Collects the cause of a `TaskFailedError`."""
 
     def __init__(self) -> None:
-        self.found: list[SedaiaBuildError] = []
+        self.found: list[SedrixError] = []
 
-    def __enter__(self) -> list[SedaiaBuildError]:
+    def __enter__(self) -> list[SedrixError]:
         return self.found
 
     def __exit__(self, kind: object, value: BaseException | None, trace: object) -> bool:
@@ -724,7 +724,7 @@ class SecretTests(ReleaseCase):
         setup = self.setup(environ={"RELEASE_TOKEN": SENTINEL})
         return setup, setup.project.secret("RELEASE_TOKEN")
 
-    def assert_clean(self, setup: Setup, cause: SedaiaBuildError, out: str, err: str) -> None:
+    def assert_clean(self, setup: Setup, cause: SedrixError, out: str, err: str) -> None:
         self.assertIsInstance(cause, SecretLeakError)
         self.assertNotIn(SENTINEL, str(cause))
         self.assertIn("RELEASE_TOKEN", str(cause))

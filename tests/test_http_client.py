@@ -8,9 +8,9 @@ import urllib.request
 from email.message import Message
 from unittest import mock
 
-from sedaia_build.env import Environment, Secret
-from sedaia_build.errors import PublishError, SecretLeakError
-from sedaia_build.http_client import (
+from sedrix.env import Environment, Secret
+from sedrix.errors import PublishError, SecretLeakError
+from sedrix.http_client import (
     HttpRequest,
     HttpResponse,
     UrllibOpener,

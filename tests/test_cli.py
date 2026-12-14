@@ -1,4 +1,4 @@
-"""Tests for the ``sedaia-build`` command line."""
+"""Tests for the ``sedrix`` command line."""
 
 import io
 import os
@@ -10,7 +10,7 @@ from importlib.metadata import version
 from pathlib import Path
 from unittest import mock
 
-from sedaia_build.cli import main
+from sedrix.cli import main
 
 SENTINEL = "s3ntinel-VALUE-9f2c"
 FIXTURE = str(Path(__file__).parent / "fixtures" / "sample_extension")
@@ -43,14 +43,14 @@ class CliTests(unittest.TestCase):
     def test_help_exits_zero_and_describes_the_command(self) -> None:
         code, out, _ = self.run_main(["--help"])
         self.assertEqual(code, 0)
-        self.assertIn("usage: sedaia-build", out)
+        self.assertIn("usage: sedrix", out)
         self.assertIn("--version", out)
         self.assertIn("--project-dir", out)
 
     def test_version_prints_the_installed_version(self) -> None:
         code, out, _ = self.run_main(["--version"])
         self.assertEqual(code, 0)
-        self.assertEqual(out.strip(), f"sedaia-build {version('sedaia-build')}")
+        self.assertEqual(out.strip(), f"sedrix {version('sedrix')}")
 
     def test_list_prints_the_fixture_tasks(self) -> None:
         code, out, err = self.run_main(["--project-dir", FIXTURE, "--list"])
@@ -72,7 +72,7 @@ class CliTests(unittest.TestCase):
     def test_project_without_tasks_lists_only_env(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / "build.py").write_text(
-                "from sedaia_build import Project\nproject = Project(__file__)\n",
+                "from sedrix import Project\nproject = Project(__file__)\n",
                 encoding="utf-8",
             )
             code, out, _ = self.run_main(["--project-dir", folder])
@@ -96,19 +96,19 @@ class CliTests(unittest.TestCase):
         code, out, err = self.run_main(["--project-dir", FIXTURE, "nope"])
         self.assertEqual(code, 2)
         self.assertEqual(out, "")
-        self.assertEqual(err, "sedaia-build: error: unknown tasks: 'nope'\n")
+        self.assertEqual(err, "sedrix: error: unknown tasks: 'nope'\n")
 
     def test_missing_project_dir_exits_two(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             code, _, err = self.run_main(["--project-dir", folder, "--list"])
         self.assertEqual(code, 2)
-        self.assertRegex(err, r"\Asedaia-build: error: no build\.py in .+\n\Z")
+        self.assertRegex(err, r"\Asedrix: error: no build\.py in .+\n\Z")
         self.assertEqual(len(err.splitlines()), 1)
 
     def test_argparse_misuse_exits_two(self) -> None:
         code, _, err = self.run_main(["--no-such-flag"])
         self.assertEqual(code, 2)
-        self.assertIn("usage: sedaia-build", err)
+        self.assertIn("usage: sedrix", err)
 
     def test_task_flag_reaches_its_task(self) -> None:
         code, out, _ = self.run_main(["--project-dir", FIXTURE, "hello", "--loud"])
@@ -142,7 +142,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(out, "")
         self.assertEqual(
             err,
-            "sedaia-build: error: invalid task flags: bundle --x (not declared), "
+            "sedrix: error: invalid task flags: bundle --x (not declared), "
             "hello --nope (not declared)\n",
         )
 
@@ -159,17 +159,17 @@ class CliTests(unittest.TestCase):
     def test_unknown_flag_before_a_task_is_a_usage_error(self) -> None:
         code, _, err = self.run_main(["--loud", "hello"])
         self.assertEqual(code, 2)
-        self.assertIn("usage: sedaia-build", err)
+        self.assertIn("usage: sedrix", err)
 
 
 class CliEnvironmentTests(unittest.TestCase):
     BUILD = (
-        "from sedaia_build import Project\n"
+        "from sedrix import Project\n"
         "project = Project(__file__)\n"
-        "token = project.secret('SEDAIA_TEST_TOKEN', description='test token')\n"
-        "@project.task(secrets=['SEDAIA_TEST_TOKEN'])\n"
+        "token = project.secret('SEDRIX_TEST_TOKEN', description='test token')\n"
+        "@project.task(secrets=['SEDRIX_TEST_TOKEN'])\n"
         "def push():\n"
-        "    raise __import__('sedaia_build').SedaiaBuildError('rejected ' + token.reveal())\n"
+        "    raise __import__('sedrix').SedrixError('rejected ' + token.reveal())\n"
     )
 
     def run_in(self, environ: dict[str, str], argv: list[str]) -> tuple[int, str, str]:
@@ -178,11 +178,11 @@ class CliEnvironmentTests(unittest.TestCase):
             out, err = io.StringIO(), io.StringIO()
             with (
                 mock.patch.dict(os.environ, environ),
-                mock.patch("sedaia_build.env.sys.platform", "linux"),
+                mock.patch("sedrix.env.sys.platform", "linux"),
                 redirect_stdout(out),
                 redirect_stderr(err),
             ):
-                os.environ.pop("SEDAIA_TEST_TOKEN", None)
+                os.environ.pop("SEDRIX_TEST_TOKEN", None)
                 os.environ.update(environ)
                 code = main(["--project-dir", folder, *argv])
         return code, out.getvalue(), err.getvalue()
@@ -192,17 +192,17 @@ class CliEnvironmentTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(out, "")
         self.assertEqual(
-            err, "sedaia-build: error: missing environment keys: SEDAIA_TEST_TOKEN (test token)\n"
+            err, "sedrix: error: missing environment keys: SEDRIX_TEST_TOKEN (test token)\n"
         )
 
     def test_env_task_lists_without_value(self) -> None:
-        code, out, err = self.run_in({"SEDAIA_TEST_TOKEN": SENTINEL}, ["env"])
+        code, out, err = self.run_in({"SEDRIX_TEST_TOKEN": SENTINEL}, ["env"])
         self.assertEqual(code, 0)
-        self.assertEqual(out, "SEDAIA_TEST_TOKEN  secret  environment  test token\n")
+        self.assertEqual(out, "SEDRIX_TEST_TOKEN  secret  environment  test token\n")
         self.assertNotIn(SENTINEL, err)
 
     def test_failing_task_output_is_redacted(self) -> None:
-        code, out, err = self.run_in({"SEDAIA_TEST_TOKEN": SENTINEL}, ["push"])
+        code, out, err = self.run_in({"SEDRIX_TEST_TOKEN": SENTINEL}, ["push"])
         self.assertEqual(code, 1)
         self.assertNotIn(SENTINEL, out + err)
         self.assertIn("x push: rejected ***", err)
@@ -212,7 +212,7 @@ class CliEnvironmentTests(unittest.TestCase):
         self.assertEqual(code, 0)
         keys = [line.split()[0] for line in out.splitlines()]
         self.assertEqual(
-            keys, ["BLENDER_PATH", "LOCALAPPDATA", "SEDAIA_BUILD_CACHE", "XDG_CACHE_HOME"]
+            keys, ["BLENDER_PATH", "LOCALAPPDATA", "SEDRIX_CACHE", "XDG_CACHE_HOME"]
         )
 
     run_main = CliTests.run_main

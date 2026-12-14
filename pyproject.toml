@@ -1,5 +1,5 @@
 [project]
-name = "sedaia-build"
+name = "sedrix"
 version = "0.1.0"
 description = "A typed, plugin-extensible build tool for Blender extensions"
 readme = "README.md"
@@ -21,7 +21,7 @@ dev = [
 ]
 
 [project.scripts]
-sedaia-build = "sedaia_build.cli:main"
+sedrix = "sedrix.cli:main"
 
 [tool.pyright]
 include = ["src", "tests"]

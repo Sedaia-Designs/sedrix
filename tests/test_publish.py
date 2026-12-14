@@ -5,15 +5,15 @@ from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import dataclass
 from pathlib import Path
 
-from sedaia_build import Project, Secret
-from sedaia_build.errors import (
+from sedrix import Project, Secret
+from sedrix.errors import (
     ConfigurationError,
     MissingKeysError,
     PublishError,
-    SedaiaBuildError,
+    SedrixError,
     TaskFailedError,
 )
-from sedaia_build.plugins.publish import (
+from sedrix.plugins.publish import (
     Publisher,
     ReleaseRef,
     https_url,
@@ -103,7 +103,7 @@ class PublishCase(ProjectCase):
             project.run(TASK, options=options)
         return out.getvalue()
 
-    def fails(self, project: Project, *flags: str) -> SedaiaBuildError:
+    def fails(self, project: Project, *flags: str) -> SedrixError:
         with self.assertRaises(TaskFailedError) as caught:
             self.go(project, *flags)
         return caught.exception.cause
@@ -252,7 +252,7 @@ class CommitTests(PublishCase):
 
 
 class RollbackTests(PublishCase):
-    def failing(self, key: str) -> tuple[FakePublisher, SedaiaBuildError]:
+    def failing(self, key: str) -> tuple[FakePublisher, SedrixError]:
         project, publisher, _ = self.setup_task()
         publisher.fail[key] = PublishError(f"boom at {key}")
         return publisher, self.fails(project)

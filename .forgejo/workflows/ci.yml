@@ -2,7 +2,7 @@
 # request into main (or by hand from the Actions tab).
 #
 # Runs the checks from CLAUDE.md (compile, Pyright, unit tests) and a smoke
-# run of the `sedaia-build` command on Python 3.13 and 3.14. It does not need
+# run of the `sedrix` command on Python 3.13 and 3.14. It does not need
 # Blender and does not build or release anything.
 
 name: CI
@@ -51,4 +51,4 @@ jobs:
         run: uv run python -m unittest discover -s tests
 
       - name: Smoke-test the command
-        run: uv run sedaia-build --help
+        run: uv run sedrix --help

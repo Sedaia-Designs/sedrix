@@ -5,12 +5,12 @@ import json
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from sedaia_build import Project
-from sedaia_build.errors import ConfigurationError, PublishError, SedaiaBuildError, TaskFailedError
-from sedaia_build.http_client import HttpRequest, HttpResponse
-from sedaia_build.plugins.forgejo import Forgejo, ForgejoPublisher, register_forgejo_tasks
-from sedaia_build.plugins.publish import ReleaseRef
-from sedaia_build.tasks import RunFinished, TaskEvent, TaskFailed
+from sedrix import Project
+from sedrix.errors import ConfigurationError, PublishError, SedrixError, TaskFailedError
+from sedrix.http_client import HttpRequest, HttpResponse
+from sedrix.plugins.forgejo import Forgejo, ForgejoPublisher, register_forgejo_tasks
+from sedrix.plugins.publish import ReleaseRef
+from sedrix.tasks import RunFinished, TaskEvent, TaskFailed
 from tests.forge_support import SENTINEL, SHA, TAG, FakeOpener, FakeVcs, ProjectCase, reply
 
 SERVER = "https://forge.example"
@@ -53,7 +53,7 @@ class ForgejoCase(ProjectCase):
             project.run("publish-forgejo", options={"publish-forgejo": list(flags)} if flags else None)
         return out.getvalue()
 
-    def fails(self, project: Project) -> SedaiaBuildError:
+    def fails(self, project: Project) -> SedrixError:
         with self.assertRaises(TaskFailedError) as caught:
             self.go(project)
         return caught.exception.cause
@@ -196,7 +196,7 @@ class RequestTests(ForgejoCase):
                 "User-Agent": first.headers["User-Agent"],
             },
         )
-        self.assertRegex(first.headers["User-Agent"], r"^sedaia-build")
+        self.assertRegex(first.headers["User-Agent"], r"^sedrix")
         self.assertIsNone(first.body)
         self.assertEqual(
             json.loads(opener.requests[2].body or b""),

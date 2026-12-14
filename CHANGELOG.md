@@ -7,6 +7,19 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The tool is renamed Sedrix. Install it as `sedrix`, run the `sedrix` command and import from
+  the `sedrix` package; a `build.py` written for 0.1.0 must change its `sedaia_build` imports.
+- `SedaiaBuildError` is now `SedrixError`.
+- The Blender tools cache folder is set with `SEDRIX_CACHE` instead of `SEDAIA_BUILD_CACHE`, and
+  the default cache folder is named `sedrix`, so tools cached by 0.1.0 are downloaded again.
+- Secrets in the macOS Keychain are read from the service `sedrix` instead of `sedaia-build`;
+  move stored secrets to the new service.
+- Generated `blender_manifest.toml` headers and the HTTP `User-Agent` name `sedrix`; rerun
+  `sedrix manifest` to refresh a checked-in manifest.
+- The repository moved to `Sedaia-Designs/sedrix`.
+
 ## [0.1.0] - 2026-12-14
 
 ### Added
@@ -79,5 +92,5 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `api_url` and `repository` come from the configuration or from `GITHUB_SERVER_URL`,
   `GITHUB_API_URL` and `GITHUB_REPOSITORY`, and URLs must be `https`.
 
-[Unreleased]: https://git.sedaia-designs.org/Sedaia-Designs/sedaia_build/compare/v0.1.0...main
-[0.1.0]: https://git.sedaia-designs.org/Sedaia-Designs/sedaia_build/releases/tag/v0.1.0
+[Unreleased]: https://git.sedaia-designs.org/Sedaia-Designs/sedrix/compare/v0.1.0...main
+[0.1.0]: https://git.sedaia-designs.org/Sedaia-Designs/sedrix/releases/tag/v0.1.0

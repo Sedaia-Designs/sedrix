@@ -12,18 +12,18 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast, override
 from urllib.parse import quote
 
-from sedaia_build.config import Validated, setting
-from sedaia_build.env import Secret, run_command
-from sedaia_build.errors import ConfigurationError, PublishError
-from sedaia_build.http_client import (
+from sedrix.config import Validated, setting
+from sedrix.env import Secret, run_command
+from sedrix.errors import ConfigurationError, PublishError
+from sedrix.http_client import (
     HttpOpener,
     HttpRequest,
     UrllibOpener,
     json_request,
     response_json,
 )
-from sedaia_build.plugins import git, release
-from sedaia_build.plugins.publish import (
+from sedrix.plugins import git, release
+from sedrix.plugins.publish import (
     ApiClient,
     Publisher,
     ReleaseRef,
@@ -37,7 +37,7 @@ from sedaia_build.plugins.publish import (
 )
 
 if TYPE_CHECKING:
-    from sedaia_build.project import Project
+    from sedrix.project import Project
 
 TOKEN_KEY = "FORGEJO_TOKEN"
 SERVER_URL_KEY = "GITHUB_SERVER_URL"

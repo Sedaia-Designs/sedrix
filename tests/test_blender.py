@@ -7,16 +7,16 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from sedaia_build import Project, Version
-from sedaia_build.env import Secret
-from sedaia_build.errors import (
+from sedrix import Project, Version
+from sedrix.env import Secret
+from sedrix.errors import (
     ConfigurationError,
     ManifestError,
     SecretLeakError,
     TaskFailedError,
 )
-from sedaia_build.plugins import blender
-from sedaia_build.plugins.blender import (
+from sedrix.plugins import blender
+from sedrix.plugins.blender import (
     Extension,
     ExtensionType,
     FileManifestStore,
@@ -497,7 +497,7 @@ class ManifestTaskTests(unittest.TestCase):
             path.write_text("# old\n", encoding="utf-8")
             message = self.failure(project, ManifestError)
             self.assertIn("src/blender_manifest.toml is out of date", message)
-            self.assertIn("sedaia-build manifest", message)
+            self.assertIn("sedrix manifest", message)
             self.assertNotIn(folder, message)
             self.assertEqual(path.read_text(encoding="utf-8"), "# old\n")
 

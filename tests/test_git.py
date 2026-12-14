@@ -6,11 +6,11 @@ from collections.abc import Mapping, Sequence
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from sedaia_build import Project
-from sedaia_build.env import CommandResult
-from sedaia_build.errors import ConfigurationError, GitError, TaskFailedError
-from sedaia_build.plugins import git
-from sedaia_build.plugins.git import (
+from sedrix import Project
+from sedrix.env import CommandResult
+from sedrix.errors import ConfigurationError, GitError, TaskFailedError
+from sedrix.plugins import git
+from sedrix.plugins.git import (
     Git,
     GitCli,
     check_clean,

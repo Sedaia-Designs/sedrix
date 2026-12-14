@@ -1,4 +1,4 @@
-"""Command-line entry point for ``sedaia-build``.
+"""Command-line entry point for ``sedrix``.
 
 Pattern: Observer (subscriber). `TaskPrinter` is a plain callback the CLI subscribes to the
 project's task events; the runner never imports it.
@@ -9,15 +9,15 @@ import sys
 from collections.abc import Sequence
 from importlib.metadata import version
 
-from sedaia_build.errors import (
+from sedrix.errors import (
     ConfigurationError,
-    SedaiaBuildError,
+    SedrixError,
     TaskCycleError,
     TaskFailedError,
 )
-from sedaia_build.loader import load_project
-from sedaia_build.project import Project
-from sedaia_build.tasks import (
+from sedrix.loader import load_project
+from sedrix.project import Project
+from sedrix.tasks import (
     RunFinished,
     TaskEvent,
     TaskFailed,
@@ -93,19 +93,19 @@ def _task_flags(tokens: Sequence[str]) -> tuple[list[str], dict[str, list[str]]]
 
 
 def _error(message: object) -> int:
-    print(f"sedaia-build: error: {message}", file=sys.stderr)
+    print(f"sedrix: error: {message}", file=sys.stderr)
     return 2
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line and return the process exit code."""
     parser = argparse.ArgumentParser(
-        prog="sedaia-build",
+        prog="sedrix",
         usage="%(prog)s [--project-dir DIR] [--list] [--version] [--help] [TASK [--FLAG ...]] ...",
         description="A typed, plugin-extensible build tool for Blender extensions.",
         epilog=(
             "Every --flag after a task name belongs to that task, up to the next task name: "
-            "'sedaia-build manifest --check build' gives manifest the flag check. "
+            "'sedrix manifest --check build' gives manifest the flag check. "
             "Global options such as --project-dir must come before the first task name; "
             "after one they are read as flags of that task."
         ),
@@ -114,7 +114,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--version",
         action="version",
-        version=f"%(prog)s {version('sedaia-build')}",
+        version=f"%(prog)s {version('sedrix')}",
     )
     parser.add_argument(
         "--project-dir",
@@ -129,7 +129,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         project = load_project(args.project_dir)
-    except SedaiaBuildError as error:
+    except SedrixError as error:
         return _error(error)
 
     if args.list or not task_names:
@@ -143,8 +143,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
     except (ConfigurationError, TaskCycleError) as error:
         return _error(project.redact(str(error)))
-    except SedaiaBuildError as error:
-        print(f"sedaia-build: error: {project.redact(str(error))}", file=sys.stderr)
+    except SedrixError as error:
+        print(f"sedrix: error: {project.redact(str(error))}", file=sys.stderr)
         return 1
     return 0
 

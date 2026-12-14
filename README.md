@@ -1,6 +1,6 @@
-# Sedaia Build System for Python
+# Sedrix
 
-The Sedaia Build System for Python is a bespoke build system for my Python projects, designed
+Sedrix is a bespoke build system for my Python projects, designed
 originally for Blender extensions, with support for other Python project types in the future.
 
 > **Status: early development.** Nothing is released yet. This README states what the project

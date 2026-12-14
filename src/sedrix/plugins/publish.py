@@ -17,15 +17,15 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Protocol
 from urllib.parse import urlsplit
 
-from sedaia_build.env import CI_FLAGS, Env, Secret, bool_flag
-from sedaia_build.errors import ConfigurationError, PublishError, SedaiaBuildError
-from sedaia_build.http_client import HttpOpener, HttpRequest, HttpResponse, error_text
-from sedaia_build.plugins import git, release
-from sedaia_build.plugins.blender import Extension, Toolchain, package_path
-from sedaia_build.tasks import Option
+from sedrix.env import CI_FLAGS, Env, Secret, bool_flag
+from sedrix.errors import ConfigurationError, PublishError, SedrixError
+from sedrix.http_client import HttpOpener, HttpRequest, HttpResponse, error_text
+from sedrix.plugins import git, release
+from sedrix.plugins.blender import Extension, Toolchain, package_path
+from sedrix.tasks import Option
 
 if TYPE_CHECKING:
-    from sedaia_build.project import Project
+    from sedrix.project import Project
 
 GITHUB_SHA = "GITHUB_SHA"
 _SHA = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
@@ -282,7 +282,7 @@ def publish_release(
             publisher.finish(created)
     except BaseException as error:
         problems = _roll_back(publisher, plan.tag, created, created_tag)
-        if not isinstance(error, SedaiaBuildError):
+        if not isinstance(error, SedrixError):
             for problem in problems:
                 print(f"rollback failed: {problem}", file=sys.stderr)
             raise
@@ -307,12 +307,12 @@ def _roll_back(
     if created is not None:
         try:
             publisher.delete_release(created)
-        except SedaiaBuildError as error:
+        except SedrixError as error:
             problems.append(f"release: {error}")
     if created_tag:
         try:
             publisher.delete_tag(tag)
-        except SedaiaBuildError as error:
+        except SedrixError as error:
             problems.append(f"tag: {error}")
     return problems
 
@@ -360,11 +360,11 @@ def register_publish_task(
 
 
 def user_agent() -> str:
-    """The `User-Agent` value, `sedaia-build/<version>`."""
+    """The `User-Agent` value, `sedrix/<version>`."""
     try:
-        return f"sedaia-build/{version('sedaia-build')}"
+        return f"sedrix/{version('sedrix')}"
     except PackageNotFoundError:
-        return "sedaia-build"
+        return "sedrix"
 
 
 def base_headers(accept: str, authorization: str) -> Mapping[str, str]:

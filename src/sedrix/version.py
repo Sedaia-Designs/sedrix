@@ -7,7 +7,7 @@ import re
 from functools import total_ordering
 from typing import Any, final, override
 
-from sedaia_build.errors import VersionError
+from sedrix.errors import VersionError
 
 # The official pattern from https://semver.org, with named groups.
 SEMVER = re.compile(

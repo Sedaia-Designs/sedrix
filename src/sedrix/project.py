@@ -11,15 +11,15 @@ from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 from typing import Any, Protocol, TextIO, cast, overload
 
-from sedaia_build.env import (
+from sedrix.env import (
     NO_DEFAULT,
     CommandRunner,
     Env,
     Environment,
     Secret,
 )
-from sedaia_build.errors import ConfigurationError
-from sedaia_build.tasks import (
+from sedrix.errors import ConfigurationError
+from sedrix.tasks import (
     Option,
     Task,
     TaskListener,

@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from sedaia_build import Prop, SedaiaBuildError
+from sedrix import Prop, SedrixError
 
 
 @dataclass
@@ -12,5 +12,5 @@ class Greeting:
     name: Prop[str] = "world"
 
 
-class SampleError(SedaiaBuildError):
+class SampleError(SedrixError):
     """Raised by the sample's failing task."""

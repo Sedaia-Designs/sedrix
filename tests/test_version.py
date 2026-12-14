@@ -3,8 +3,8 @@
 import random
 import unittest
 
-from sedaia_build.errors import SedaiaBuildError, VersionError
-from sedaia_build.version import Version
+from sedrix.errors import SedrixError, VersionError
+from sedrix.version import Version
 
 
 class DisplayVersionTests(unittest.TestCase):
@@ -43,7 +43,7 @@ class ParseTests(unittest.TestCase):
         with self.assertRaises(VersionError) as caught:
             Version("R7.5")
         self.assertEqual(str(caught.exception), "'R7.5' is not a semantic version")
-        self.assertIsInstance(caught.exception, SedaiaBuildError)
+        self.assertIsInstance(caught.exception, SedrixError)
 
     def test_parts(self):
         version = Version("4.10.2-beta.2+build.5")

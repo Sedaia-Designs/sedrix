@@ -3,13 +3,13 @@
 import unittest
 from collections.abc import Callable, Iterable
 
-from sedaia_build.errors import (
+from sedrix.errors import (
     ConfigurationError,
-    SedaiaBuildError,
+    SedrixError,
     TaskCycleError,
     TaskFailedError,
 )
-from sedaia_build.tasks import (
+from sedrix.tasks import (
     Option,
     RunFinished,
     Task,
@@ -192,9 +192,9 @@ class EventTests(unittest.TestCase):
             ],
         )
 
-    def test_sedaia_error_stops_run_and_becomes_task_failed_error(self):
+    def test_sedrix_error_stops_run_and_becomes_task_failed_error(self):
         log: list[str] = []
-        cause = SedaiaBuildError("boom")
+        cause = SedrixError("boom")
 
         def fail() -> None:
             raise cause
@@ -293,14 +293,14 @@ class RequirementHookTests(unittest.TestCase):
         self.assertEqual(events, [])
 
     def test_redact_applies_to_events_and_failed_error(self) -> None:
-        def sedaia() -> None:
-            raise SedaiaBuildError("bad hunter2")
+        def sedrix() -> None:
+            raise SedrixError("bad hunter2")
 
         def other() -> None:
             raise ValueError("bad hunter2")
 
         registry = TaskRegistry()
-        registry.add(Task("s", sedaia))
+        registry.add(Task("s", sedrix))
         registry.add(Task("o", other))
         events: list[TaskEvent] = []
         runner = TaskRunner(
@@ -316,7 +316,7 @@ class RequirementHookTests(unittest.TestCase):
         self.assertEqual(failures, ["bad ***", "ValueError: bad ***"])
 
     def test_task_failed_error_default_text_is_the_cause(self) -> None:
-        self.assertEqual(str(TaskFailedError("t", SedaiaBuildError("x"))), "t: x")
+        self.assertEqual(str(TaskFailedError("t", SedrixError("x"))), "t: x")
 
 
 if __name__ == "__main__":

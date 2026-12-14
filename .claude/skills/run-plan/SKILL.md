@@ -123,7 +123,7 @@ Decisions already made (don't revisit): <bullets, including phase 1 answers
 and anything you settled from conventions>.
 
 Start from: <files and symbols to read or extend, with paths; the existing
-pattern to copy, e.g. "follow the EnvSource protocol in src/sedaia_build/env.py">.
+pattern to copy, e.g. "follow the EnvSource protocol in src/sedrix/env.py">.
 
 Scope: <the work, as a checklist>.
 Out of scope: <the next steps' work, and anything tempting but not asked>.

@@ -1,7 +1,7 @@
 from build_logic import Greeting, SampleError
 
-from sedaia_build import Option, Project, Version, lazy, resolve
-from sedaia_build.plugins import blender
+from sedrix import Option, Project, Version, lazy, resolve
+from sedrix.plugins import blender
 
 project = Project(__file__)
 project.apply(blender.Extension, blender.Toolchain)

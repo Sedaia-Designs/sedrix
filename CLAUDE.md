@@ -1,6 +1,6 @@
 # Agent Guidelines
 
-This repository is the Sedaia Build System (`sedaia-build`): a small, typed Python build tool,
+This repository is Sedrix (`sedrix`): a small, typed Python build tool,
 designed first for Blender extensions with other Python project types to follow, configured
 from a project's `build.py` and extended by plugins. It is in early
 development; `.scratchbook/build-system.md` holds the plan, and its build order says what exists
@@ -9,8 +9,8 @@ repository follow that repository's own agent guidelines, not this file.
 
 ## Layout
 
-- `src/sedaia_build` is the tool's package, built with the `uv_build` backend and marked typed
-  by `py.typed`. The `sedaia-build` CLI entry point (`cli.py`) is a skeleton with `--help` and
+- `src/sedrix` is the tool's package, built with the `uv_build` backend and marked typed
+  by `py.typed`. The `sedrix` CLI entry point (`cli.py`) is a skeleton with `--help` and
   `--version`; its full form comes in plan step 2. Follow the plan's names until they change
   there.
 - `pyproject.toml` holds the package metadata and `requires-python` (the supported floor);

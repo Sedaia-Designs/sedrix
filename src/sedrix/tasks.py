@@ -10,9 +10,9 @@ import re
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 
-from sedaia_build.errors import (
+from sedrix.errors import (
     ConfigurationError,
-    SedaiaBuildError,
+    SedrixError,
     TaskCycleError,
     TaskFailedError,
 )
@@ -173,7 +173,7 @@ class TaskRunner:
     so this module never imports the environment. `config_keys` turns a configuration type
     named in a task's `secrets_from` into the keys of the `Secret` fields it holds (it raises
     `ConfigurationError` for a type that is not a dataclass); it runs at planning. An exception that is not a
-    `SedaiaBuildError` still propagates with its own traceback, unredacted.
+    `SedrixError` still propagates with its own traceback, unredacted.
     """
 
     def __init__(
@@ -213,7 +213,7 @@ class TaskRunner:
         """Run `names` and what they depend on, giving each task its flags from `options`.
 
         Planning errors (unknown names, a cycle, bad flags) raise before any event. A task raising
-        `SedaiaBuildError` surfaces as `TaskFailedError`; any other exception propagates
+        `SedrixError` surfaces as `TaskFailedError`; any other exception propagates
         unchanged. Both emit `TaskFailed` and `RunFinished(False)` first.
         """
         requested = tuple(dict.fromkeys(names))
@@ -285,7 +285,7 @@ class TaskRunner:
         self._current = (name, given)
         try:
             task.action()
-        except SedaiaBuildError as exc:
+        except SedrixError as exc:
             message = self._redact(str(exc))
             self._emit(TaskFailed(name, message))
             self._emit(RunFinished(False))

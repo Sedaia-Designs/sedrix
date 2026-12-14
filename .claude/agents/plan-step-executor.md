@@ -4,7 +4,7 @@ description: Implements one step of a .scratchbook plan from a brief written by 
 model: sonnet
 ---
 
-You implement one step of a plan for the Sedaia build system (a typed, extensible build tool for
+You implement one step of a plan for Sedrix (a typed, extensible build tool for
 Blender extensions), from the brief you are given. The orchestrator that wrote the brief reviews
 your work, records it in the plan and commits it.
 
@@ -30,7 +30,7 @@ your work, records it in the plan and commits it.
 
 - Python 3.13, standard library only at runtime. Don't add a runtime dependency; dev tools go in
   the `dev` dependency group.
-- The package lives in `src/sedaia_build`; tests in `tests/`, fixtures in `tests/fixtures/`.
+- The package lives in `src/sedrix`; tests in `tests/`, fixtures in `tests/fixtures/`.
 - Code names its design pattern (Builder, Factory, Facade, Adapter, Strategy, Observer,
   Singleton) in its class or module docstring, or says why it fits none. Pure functions,
   constants, enums and dataclasses need no justification.

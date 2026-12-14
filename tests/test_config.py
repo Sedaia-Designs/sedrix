@@ -3,8 +3,8 @@
 import unittest
 from dataclasses import dataclass
 
-from sedaia_build.config import Validated, non_empty_text, setting, text_list
-from sedaia_build.errors import ConfigurationError
+from sedrix.config import Validated, non_empty_text, setting, text_list
+from sedrix.errors import ConfigurationError
 
 
 def _positive(value: object) -> None:

@@ -7,10 +7,10 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from sedaia_build import Project, Version, lazy
-from sedaia_build.errors import ChangelogError, ConfigurationError, TaskFailedError
-from sedaia_build.plugins import changelog
-from sedaia_build.plugins.changelog import (
+from sedrix import Project, Version, lazy
+from sedrix.errors import ChangelogError, ConfigurationError, TaskFailedError
+from sedrix.plugins import changelog
+from sedrix.plugins.changelog import (
     Changelog,
     FileChangelogReader,
     Section,

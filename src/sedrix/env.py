@@ -19,18 +19,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol, SupportsIndex, TextIO, override
 
-from sedaia_build.errors import (
+from sedrix.errors import (
     ConfigurationError,
     EnvError,
     MissingKeysError,
     SecretLeakError,
 )
-from sedaia_build.lazy import Lazy
+from sedrix.lazy import Lazy
 
 NO_DEFAULT: Any = object()
 """Marks "no default" for `Environment.env`, since `None` is a valid default."""
 
-KEYCHAIN_SERVICE = "sedaia-build"
+KEYCHAIN_SERVICE = "sedrix"
 KEY_PATTERN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 CI_FLAGS = ("GITHUB_ACTIONS", "FORGEJO_ACTIONS")
 _MASK = "***"
@@ -136,7 +136,7 @@ class DotEnvSource:
 
 
 class KeychainSource:
-    """Generic passwords in the macOS login Keychain, under the service `sedaia-build`.
+    """Generic passwords in the macOS login Keychain, under the service `sedrix`.
 
     Pattern: Adapter (command output and exit codes to a value or an `EnvError`). Exit 44
     means "not found". Only the key is ever in the command line or in an error.

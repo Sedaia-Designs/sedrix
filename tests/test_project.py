@@ -5,10 +5,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from sedaia_build.errors import ConfigurationError
-from sedaia_build import Option
-from sedaia_build.project import Plugin, Project
-from sedaia_build.tasks import RunFinished, TaskEvent, TaskFinished, TaskStarted
+from sedrix.errors import ConfigurationError
+from sedrix import Option
+from sedrix.project import Plugin, Project
+from sedrix.tasks import RunFinished, TaskEvent, TaskFinished, TaskStarted
 
 
 @dataclasses.dataclass

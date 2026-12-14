@@ -1,7 +1,7 @@
 """The release plugin: the shared release configuration and the `release-plan` task.
 
 Pattern: Builder (`Release` is configured field by field and validated as it is set, through
-`sedaia_build.config`), Facade (`make_plan` and the `release-plan` task hide the resolving,
+`sedrix.config`), Facade (`make_plan` and the `release-plan` task hide the resolving,
 the checks and the writing behind one call), and Adapter (`ReleasePlan.to_json` and
 `load_plan` convert between the plan and its JSON text, so step 9's publishers read the same
 schema and nothing past `load_plan` sees raw JSON). Git is reached only through the injected
@@ -16,17 +16,17 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, cast
 
-from sedaia_build.config import Validated, non_empty_text, setting
-from sedaia_build.env import json_default, refuse_secrets, run_command
-from sedaia_build.errors import ConfigurationError, GitError, ReleaseError
-from sedaia_build.lazy import Lazy, Prop, resolve
-from sedaia_build.plugins import git
-from sedaia_build.plugins.blender import Extension, Toolchain, package_path
-from sedaia_build.tasks import Option
-from sedaia_build.version import Version
+from sedrix.config import Validated, non_empty_text, setting
+from sedrix.env import json_default, refuse_secrets, run_command
+from sedrix.errors import ConfigurationError, GitError, ReleaseError
+from sedrix.lazy import Lazy, Prop, resolve
+from sedrix.plugins import git
+from sedrix.plugins.blender import Extension, Toolchain, package_path
+from sedrix.tasks import Option
+from sedrix.version import Version
 
 if TYPE_CHECKING:
-    from sedaia_build.project import Project
+    from sedrix.project import Project
 
 SCHEMA = 1
 PLAN_NAME = "release-plan.json"

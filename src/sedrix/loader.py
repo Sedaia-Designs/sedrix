@@ -9,10 +9,10 @@ import os
 import sys
 from pathlib import Path
 
-from sedaia_build.errors import ConfigurationError
-from sedaia_build.project import Project
+from sedrix.errors import ConfigurationError
+from sedrix.project import Project
 
-_MODULE_NAME = "sedaia_build_project"
+_MODULE_NAME = "sedrix_project"
 
 
 def load_project(path: str | os.PathLike[str]) -> Project:

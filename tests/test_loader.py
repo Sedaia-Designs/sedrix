@@ -5,9 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from sedaia_build.errors import ConfigurationError
-from sedaia_build.loader import load_project
-from sedaia_build.project import Project
+from sedrix.errors import ConfigurationError
+from sedrix.loader import load_project
+from sedrix.project import Project
 
 FIXTURE = Path(__file__).parent / "fixtures" / "sample_extension"
 
@@ -52,13 +52,13 @@ class LoaderTests(unittest.TestCase):
             self.write_build(
                 folder,
                 "import sys\n"
-                "from sedaia_build import Project\n"
+                "from sedrix import Project\n"
                 "project = Project(__file__)\n"
                 "FIRST = sys.path[0]\n",
             )
             project = load_project(folder)
             self.assertIsInstance(project, Project)
-            self.assertEqual(Path(sys.modules["sedaia_build_project"].FIRST), Path(folder).resolve())
+            self.assertEqual(Path(sys.modules["sedrix_project"].FIRST), Path(folder).resolve())
 
     def test_missing_project_is_a_configuration_error(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
