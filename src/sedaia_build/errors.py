@@ -106,3 +106,10 @@ class GitError(SedaiaBuildError):
 
     Pattern: none (exception type).
     """
+
+
+class ReleaseError(SedaiaBuildError):
+    """A release rule (notes, artifacts, Blender pin, CI output) is broken, or a plan is malformed.
+
+    Pattern: none (exception type).
+    """

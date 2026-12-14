@@ -30,8 +30,11 @@ _FORBIDDEN = frozenset("~^:?*[\\")
 _URL_USERINFO = re.compile(r"(\b[a-zA-Z][a-zA-Z0-9+.-]*://)[^/@\s]+@")
 
 
-def _git_name(value: object) -> None:
-    """A branch, tag or remote name that is safe in git's argument list."""
+def git_name(value: object) -> None:
+    """Check that `value` is a branch, tag or remote name that is safe in git's argument list.
+
+    Raises `ValueError` with the reason when it is not.
+    """
     if not isinstance(value, str):
         raise ValueError("must be a string")
     if not value:
@@ -52,7 +55,7 @@ def _git_name(value: object) -> None:
 
 def _require_name(what: str, value: str) -> None:
     try:
-        _git_name(value)
+        git_name(value)
     except ValueError as error:
         raise GitError(f"invalid {what} name {value!r}: {error}") from None
 
@@ -66,8 +69,8 @@ class Git(Validated):
 
     label = "git.Git"
 
-    release_branch: str = setting(_git_name, default="main")
-    remote: str = setting(_git_name, default="origin")
+    release_branch: str = setting(git_name, default="main")
+    remote: str = setting(git_name, default="origin")
 
     @classmethod
     def apply(cls, project: "Project") -> None:

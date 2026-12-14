@@ -55,3 +55,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `git.current_branch`, `git.describe`, `git.check_tag_free` and the other checks are functions
   for a release to call; a tag must be absent locally and on the remote. Git failures are
   reported as git errors.
+- A release plugin: `project.apply(release.Release)` applies the Blender toolchain and git
+  plugins and sets the release's `tag` (default `v<version>`), `title` (default
+  `<name> <version>`), `notes` (such as `changelog.notes(project)`), `artifacts` (paths inside
+  the project), `versions` (extra versions for the pre-release rule) and `outputs` (extra CI
+  outputs). A `release-plan` task checks the release branch, a clean tree, a free tag, the
+  notes, that every artifact is a file inside the project with a unique name, and that the
+  pinned Blender fits the extension's range, then writes `release-plan.json` into `output_dir`.
+  `--github-output` appends the CI step outputs (`id`, `name`, `version`, `tag`, `title`,
+  `package`, `prerelease`, `blender_version` and the extras) to the file named by
+  `GITHUB_OUTPUT`; `--dry-run` prints the plan, writes nothing and reports git failures as
+  warnings.

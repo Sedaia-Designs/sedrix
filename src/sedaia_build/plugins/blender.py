@@ -454,6 +454,26 @@ def _inside(root: Path, relative: str, field: str) -> Path:
     return folder
 
 
+def package_path(root: Path, toolchain: Toolchain, extension: Extension) -> Path:
+    """Where `build` puts the package: `<root>/<output_dir>/<package_name or id-version.zip>`.
+
+    `toolchain` and `extension` must already be validated. `package_name` is resolved here
+    if it is lazy. Raises `ConfigurationError` when `output_dir` resolves outside `root` or
+    the resolved name is not a bare `.zip` file name.
+    """
+    output_dir = _inside(root, toolchain.output_dir, "output_dir")
+    if toolchain.package_name is None:
+        return output_dir / f"{extension.id}-{extension.version}.zip"
+    name = resolve(toolchain.package_name)
+    try:
+        _package_file_name(name)
+    except ValueError as error:
+        raise ConfigurationError(
+            f"blender.Toolchain.package_name: {error} (got {name!r})"
+        ) from None
+    return output_dir / name
+
+
 def register_build_tasks(
     project: "Project",
     *,
@@ -529,19 +549,9 @@ def register_build_tasks(
         toolchain.validate()
         extension = project.config(Extension)
         source = source_folder()
-        output_dir = _inside(project.root, toolchain.output_dir, "output_dir")
+        package = package_path(project.root, toolchain, extension)
+        output_dir = package.parent
         explicit = toolchain.package_name is not None
-        name = resolve(toolchain.package_name) if toolchain.package_name is not None else None
-        if name is not None:
-            try:
-                _package_file_name(name)
-            except ValueError as error:
-                raise ConfigurationError(
-                    f"blender.Toolchain.package_name: {error} (got {name!r})"
-                ) from None
-        else:
-            name = f"{extension.id}-{extension.version}.zip"
-        package = output_dir / name
         runner = make_runner(toolchain)
         try:
             output_dir.mkdir(parents=True, exist_ok=True)
