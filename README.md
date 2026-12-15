@@ -5,7 +5,7 @@ Blender's own extension build and adds what that build does not cover: release v
 changelog notes, release checks, release artifacts and publishing to Forgejo or GitHub.
 
 > **Status: 0.2.0, initial development (`0.y.z`).** Publishing to Forgejo is proven in a real
-> release run; publishing to GitHub is not yet. The full reference will follow on a docs site.
+> release run; publishing to GitHub is not yet. The full documentation is in [`docs/`](docs/).
 
 ## Features
 
@@ -88,6 +88,18 @@ and `forgejo.Forgejo` or `github.GitHub`. The minimal `build.py` above has only 
 
 Tokens such as `FORGEJO_TOKEN` and `GITHUB_TOKEN` are read from the environment, `.env.local` or
 the macOS Keychain. Sedrix never prints their values.
+
+## Documentation
+
+The full documentation lives in this repository, in [`docs/sedrix/`](docs/sedrix/): a getting
+started guide, guides to building, environment and secrets, releases and project tasks, and
+references for the tasks, the configuration and the Python API. Start at
+[`docs/sedrix/versions/0.2.0/index.md`](docs/sedrix/versions/0.2.0/index.md).
+
+The pages are written for the Sedaia Docs site, but they are not published there yet: the
+Sedaia web platform's backend is going through major changes, so publishing waits until those
+settle. Until then, read the documentation here. [`docs/README.md`](docs/README.md) explains how
+the pages will be published.
 
 ## License
 
