@@ -20,8 +20,8 @@ repository follow that repository's own agent guidelines, not this file.
   the build target (plan step 2); tests never depend on Advanced-Character-Rig.
 - `CHANGELOG.md` records the tool's release notes, with an `Unreleased` section.
 - `LICENSE` is the GPL-3.0 text, matching `license` in `pyproject.toml`.
-- `.forgejo/workflows/ci.yml` runs the checks below on pull requests into `develop`, `release/**`
-  and `main`.
+- `.forgejo/workflows/ci.yml` runs the checks below on pull requests into `main` and into
+  `release/**` maintenance branches.
 - `.claude/` holds the agent tooling: project skills in `.claude/skills/` (`python-blender-mentoring`,
   `edit-changelog`, `git-commit`, `run-plan`) and the `plan-step-executor` subagent in
   `.claude/agents/`. `.claude/settings.local.json` is personal and never committed.
@@ -121,30 +121,30 @@ strictly.
 
 ## Branching
 
-`main` is locked: it only ever receives finished releases. All work goes through the `develop`
-branch, and each release is prepared and archived on its own `release/<version>` branch. History
-stays linear: the forge allows only rebase and fast-forward merges, never merge commits.
+`main` is the trunk: the one long-lived branch, always releasable, and the forge's default
+branch. Releases are `v<version>` tags on `main`. History stays linear: the forge allows only
+rebase and fast-forward merges, never merge commits.
 
-- Start every change on a feature branch cut from an up-to-date `develop`, named
+- Start every change on a feature branch cut from an up-to-date `main`, named
   `feature/<short-name>` (for example `feature/forgejo-publisher`). Keep one logical change per
   branch.
-- Never commit directly to `main` or `develop`. If the current branch is either one, create a
-  feature branch before committing. Commit on a `release/` branch only to finalize that release.
-- Merge a feature branch into `develop` through a pull request. CI runs on that pull request,
-  and the change merges only once the checks pass.
-- To release, cut `release/<version>` from `develop` using the semver form (for example
-  `release/0.2.0` or `release/1.0.0-rc.1`). Finalize it there: bump the version in
-  `pyproject.toml`, move `Unreleased` into the new version's `CHANGELOG.md` section, and let CI
-  pass. A fix found while finalizing goes into the release branch through a pull request from a
-  `feature/` branch cut from it.
-- While a release branch is open, `develop` is frozen: merge no feature branches into it until
-  the release is back in `develop`. This keeps both release merges fast-forwards.
-- Merge the release branch into `main` through a pull request with a fast-forward merge; the
-  `v<version>` tag goes on the release's last commit, now the tip of `main`. Then fast-forward
-  `develop` to the release branch the same way, so the version bump, changelog and any release
-  fixes are not lost.
-- Keep release branches after merging: they archive exactly what each release was. Never delete
-  or rewrite one.
+- Never commit directly to `main` or to a `release/` branch. If the current branch is one of
+  them, create a feature branch before committing.
+- Merge a feature branch into `main` through a pull request. CI runs on that pull request, and
+  the change merges only once the checks pass.
+- To release, open a pull request from `feature/release-<version>` (semver form, for example
+  `feature/release-0.3.0` or `feature/release-1.0.0-rc.1`) that only bumps the version in
+  `pyproject.toml`, refreshes `uv.lock` and moves `Unreleased` into the new version's
+  `CHANGELOG.md` section. Once it merges, tag its commit on `main` with `v<version>`. Nothing is
+  frozen while a release is prepared.
+- Release tags are protected and never moved or deleted: they are the record of what each
+  release was.
+- A maintenance branch exists only when an older minor line needs a patch after `main` has moved
+  on. Cut `release/<major>.<minor>` from that line's latest tag (for example `release/0.2` from
+  `v0.2.0`), land the fix and the release commit on it through pull requests from `feature/`
+  branches cut from it, and tag the patch release there (`v0.2.1`). Bring the fix to `main` as
+  well, by cherry-pick or by landing it on `main` first. Keep maintenance branches; never
+  delete or rewrite one.
 
 ## Git and documentation
 

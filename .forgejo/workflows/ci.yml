@@ -1,5 +1,5 @@
 # Validate the codebase on the self-hosted Forgejo runner for every pull
-# request into develop, a release/** branch or main (or by hand from the
+# request into main or a release/** maintenance branch (or by hand from the
 # Actions tab).
 #
 # Runs the checks from CLAUDE.md (compile, Pyright, unit tests) and a smoke
@@ -10,7 +10,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [develop, 'release/**', main]   # features into develop, fixes into a release, releases into main
+    branches: [main, 'release/**']   # changes into the trunk, patches into a maintenance line
   workflow_dispatch:
 
 concurrency:

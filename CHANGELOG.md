@@ -110,6 +110,6 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `api_url` and `repository` come from the configuration or from `GITHUB_SERVER_URL`,
   `GITHUB_API_URL` and `GITHUB_REPOSITORY`, and URLs must be `https`.
 
-[Unreleased]: https://git.sedaia-designs.org/Sedaia-Designs/sedrix/compare/v0.2.0...develop
+[Unreleased]: https://git.sedaia-designs.org/Sedaia-Designs/sedrix/compare/v0.2.0...main
 [0.2.0]: https://git.sedaia-designs.org/Sedaia-Designs/sedrix/releases/tag/v0.2.0
 [0.1.0]: https://git.sedaia-designs.org/Sedaia-Designs/sedrix/releases/tag/v0.1.0
