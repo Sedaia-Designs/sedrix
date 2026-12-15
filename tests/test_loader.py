@@ -1,9 +1,11 @@
 """Tests for loading a project's ``build.py``."""
 
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from sedrix.errors import ConfigurationError
 from sedrix.loader import load_project
@@ -13,6 +15,10 @@ FIXTURE = Path(__file__).parent / "fixtures" / "sample_extension"
 
 
 class LoaderTests(unittest.TestCase):
+    def setUp(self) -> None:
+        sys.modules.pop("sedrix_project", None)
+        self.addCleanup(sys.modules.pop, "sedrix_project", None)
+
     def write_build(self, folder: str, text: str) -> Path:
         path = Path(folder) / "build.py"
         path.write_text(text, encoding="utf-8")
@@ -77,6 +83,54 @@ class LoaderTests(unittest.TestCase):
             self.write_build(folder, "project = 'not a project'\n")
             with self.assertRaises(ConfigurationError):
                 load_project(folder)
+
+    def test_an_edit_with_the_same_size_and_mtime_is_not_hidden(self) -> None:
+        template = 'from sedrix import Project\nproject = Project(__file__)\nVALUE = "{}"\n'
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.write_build(folder, template.format("aaaa"))
+            stat = path.stat()
+            load_project(folder)
+            self.assertEqual(sys.modules["sedrix_project"].VALUE, "aaaa")
+            path.write_text(template.format("bbbb"), encoding="utf-8")
+            os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+            self.assertEqual(path.stat().st_size, stat.st_size)
+            self.assertEqual(path.stat().st_mtime_ns, stat.st_mtime_ns)
+            load_project(folder)
+            self.assertEqual(sys.modules["sedrix_project"].VALUE, "bbbb")
+
+    def test_no_pycache_is_written_next_to_build_py(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            self.write_build(folder, "from sedrix import Project\nproject = Project(__file__)\n")
+            load_project(folder)
+            self.assertFalse((Path(folder) / "__pycache__").exists())
+
+    def test_syntax_error_names_build_py_and_the_line(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.write_build(folder, "x = 1\ny = (\n")
+            with self.assertRaises(SyntaxError) as caught:
+                load_project(folder)
+            self.assertEqual(caught.exception.filename, str(path.resolve()))
+            self.assertEqual(caught.exception.lineno, 2)
+            self.assertNotIn("sedrix_project", sys.modules)
+
+    def test_exception_from_build_py_leaves_no_module_behind(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            self.write_build(folder, "raise RuntimeError('boom')\n")
+            with self.assertRaisesRegex(RuntimeError, "boom"):
+                load_project(folder)
+        self.assertNotIn("sedrix_project", sys.modules)
+
+    def test_unreadable_build_py_is_a_configuration_error(self) -> None:
+        before = list(sys.path)
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.write_build(folder, "x = 1\n")
+            with mock.patch.object(Path, "read_bytes", side_effect=PermissionError(13, "Permission denied")):
+                with self.assertRaises(ConfigurationError) as caught:
+                    load_project(folder)
+            self.assertIn(str(path.resolve()), str(caught.exception))
+            self.assertIn("Permission denied", str(caught.exception))
+        self.assertEqual(sys.path, before)
+        self.assertNotIn("sedrix_project", sys.modules)
 
 
 if __name__ == "__main__":
