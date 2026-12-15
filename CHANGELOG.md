@@ -11,6 +11,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `sedrix <task> --help` (or `-h`) shows a task's description, dependencies, environment keys
   and flags without running anything.
+- `release.Release.artifacts` accepts lazy paths, resolved when the release plan is made.
 
 ### Changed
 

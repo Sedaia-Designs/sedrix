@@ -382,6 +382,48 @@ class ArtifactTests(ReleaseCase):
         with self.assertRaisesRegex(ReleaseError, "'folder' is not a file"):
             make_plan(setup.project)
 
+    def test_lazy_artifact_resolves_at_plan_time(self) -> None:
+        setup = self.setup()
+        setup.write("late.blend")
+        chosen = "early.blend"
+        setup.release.artifacts.append(lazy(lambda: chosen))
+        chosen = "late.blend"
+        self.assertEqual(make_plan(setup.project).artifacts, ("late.blend",))
+
+    def test_lazy_artifact_must_resolve_to_a_safe_path(self) -> None:
+        for bad in (None, 3, "../x", "/abs/x", ""):
+            with self.subTest(bad=bad):
+                setup = self.setup()
+                setup.release.artifacts.append(lazy(lambda: bad))  # pyright: ignore[reportArgumentType, reportUnknownLambdaType]
+                with self.assertRaisesRegex(ConfigurationError, "release.Release.artifacts"):
+                    make_plan(setup.project)
+
+    def test_lazy_artifact_none_is_not_skipped(self) -> None:
+        setup = self.setup()
+        setup.release.artifacts.append(lazy(lambda: None))  # pyright: ignore[reportArgumentType]
+        with self.assertRaisesRegex(ConfigurationError, "must resolve to strings"):
+            make_plan(setup.project)
+
+    def test_lazy_artifact_is_checked_like_a_string(self) -> None:
+        setup = self.setup()
+        setup.release.artifacts.append(lazy(lambda: "nope.blend"))
+        with self.assertRaisesRegex(ReleaseError, "'nope.blend' is not a file"):
+            make_plan(setup.project)
+        setup.write("a/x.blend")
+        setup.write("b/x.blend")
+        setup.release.artifacts = ["a/x.blend", lazy(lambda: "b/x.blend")]
+        with self.assertRaisesRegex(ReleaseError, "share the file name 'x.blend'"):
+            make_plan(setup.project)
+        setup.write("elsewhere/sample_extension-1.2.3.zip")
+        setup.release.artifacts = [lazy(lambda: "elsewhere/sample_extension-1.2.3.zip")]
+        with self.assertRaisesRegex(ReleaseError, "share the file name"):
+            make_plan(setup.project)
+
+    def test_setter_rejects_non_path_items(self) -> None:
+        setup = self.setup()
+        with self.assertRaisesRegex(ConfigurationError, "paths or lazy paths"):
+            setup.release.artifacts = ["a.blend", 3]  # pyright: ignore[reportAttributeAccessIssue, reportArgumentType]
+
     def test_setter_rejects_parent_and_absolute(self) -> None:
         setup = self.setup()
         with self.assertRaisesRegex(ConfigurationError, "release.Release.artifacts"):
@@ -754,6 +796,22 @@ class SecretTests(ReleaseCase):
         setup, secret = self.setup_with_secret()
         with self.assertRaises(SecretLeakError):
             setup.release.versions = [secret]  # pyright: ignore[reportAttributeAccessIssue]
+
+    def test_secret_in_artifacts_is_refused_when_set(self) -> None:
+        setup, secret = self.setup_with_secret()
+        with self.assertRaises(SecretLeakError) as caught:
+            setup.release.artifacts = [secret]  # pyright: ignore[reportAttributeAccessIssue]
+        self.assertNotIn(SENTINEL, str(caught.exception))
+        self.assertNotIn(SENTINEL, repr(caught.exception))
+
+    def test_secret_from_an_artifact_lazy(self) -> None:
+        setup, secret = self.setup_with_secret()
+        setup.release.artifacts.append(lazy(lambda: secret))  # pyright: ignore[reportArgumentType, reportUnknownLambdaType]
+        with self.assertRaises(SecretLeakError) as caught:
+            make_plan(setup.project)
+        self.assertNotIn(SENTINEL, str(caught.exception))
+        self.assertNotIn(SENTINEL, repr(caught.exception))
+        self.run_failing(setup)
 
     def test_secret_edited_into_outputs_in_place(self) -> None:
         setup, secret = self.setup_with_secret()

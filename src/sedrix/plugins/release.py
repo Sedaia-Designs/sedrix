@@ -94,12 +94,14 @@ def _relative_path(text: str) -> None:
 
 
 def _artifacts(value: object) -> None:
+    refuse_secrets(value, "release")
     if not isinstance(value, list):
         raise ValueError("must be a list")
     for item in cast(list[object], value):
-        if not isinstance(item, str):
-            raise ValueError(f"must hold only strings, found {item!r}")
-        _relative_path(item)
+        if isinstance(item, str):
+            _relative_path(item)
+        elif not isinstance(item, Lazy):
+            raise ValueError(f"must hold only paths or lazy paths, found {item!r}")
 
 
 def _versions(value: object) -> None:
@@ -131,7 +133,9 @@ class Release(Validated):
     Pattern: Builder. `project.apply(release.Release)` applies `blender.Toolchain` and
     `git.Git` and registers the `release-plan` task. `tag` and `title` default (when `None`)
     to `v<version>` and `<name> <version.display>` of `blender.Extension`; `notes` is
-    required when the plan is made, typically `changelog.notes(project)`.
+    required when the plan is made, typically `changelog.notes(project)`. `artifacts` holds
+    project-relative paths or lazy paths (`lazy(lambda: ...)`), which are resolved and checked
+    when the plan is made.
     """
 
     label = "release.Release"
@@ -139,7 +143,7 @@ class Release(Validated):
     tag: Prop[str] | None = setting(_text_or_lazy(_tag_text), nullable=True)
     title: Prop[str] | None = setting(_text_or_lazy(_single_line), nullable=True)
     notes: Prop[str] | None = setting(_text_or_lazy(_notes_text), nullable=True)
-    artifacts: list[str] = setting(_artifacts, default_factory=list)
+    artifacts: list[Prop[str]] = setting(_artifacts, default_factory=list)
     versions: list[Prop[Version]] = setting(_versions, default_factory=list)
     outputs: dict[str, Prop[str]] = setting(_outputs, default_factory=dict)
 
@@ -315,7 +319,8 @@ def make_plan(project: "Project") -> ReleasePlan:
     notes = resolve(config.notes) if config.notes is not None else None
     extra_versions = [resolve(item) for item in config.versions]
     extras = {name: resolve(item) for name, item in config.outputs.items()}
-    refuse_secrets([tag, title, notes, extra_versions, extras], "release-plan")
+    artifact_paths = [resolve(item) for item in config.artifacts]
+    refuse_secrets([tag, title, notes, extra_versions, extras, artifact_paths], "release-plan")
 
     if notes is None:
         raise ConfigurationError(
@@ -340,9 +345,19 @@ def make_plan(project: "Project") -> ReleasePlan:
         if not isinstance(value, str):
             raise ConfigurationError(f"{config.label}.outputs[{name!r}]: must resolve to a string")
 
+    checked_artifacts: list[str] = []
+    for value in cast(list[object], artifact_paths):
+        if not isinstance(value, str):
+            raise ConfigurationError(f"{config.label}.artifacts: must resolve to strings")
+        try:
+            _relative_path(value)
+        except ValueError as error:
+            raise ConfigurationError(f"{config.label}.artifacts: {error} (got {value!r})") from None
+        checked_artifacts.append(value)
+
     blender = check_build_blender(toolchain, extension)
     package = package_path(project.root, toolchain, extension)
-    artifacts = _check_artifacts(project.root, config.artifacts, package)
+    artifacts = _check_artifacts(project.root, checked_artifacts, package)
 
     plan = ReleasePlan(
         id=cast(str, extension.id),
