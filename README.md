@@ -4,8 +4,8 @@ Sedrix is a build tool for my Python projects, built first for Blender extension
 Blender's own extension build and adds what that build does not cover: release versions,
 changelog notes, release checks, release artifacts and publishing to Forgejo or GitHub.
 
-> **Status: 0.2.0, initial development (`0.y.z`).** Publishing to a live forge is not yet
-> proven in a real run. The full reference will follow on a docs site.
+> **Status: 0.2.0, initial development (`0.y.z`).** Publishing to Forgejo is proven in a real
+> release run; publishing to GitHub is not yet. The full reference will follow on a docs site.
 
 ## Features
 
