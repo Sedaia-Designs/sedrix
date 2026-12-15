@@ -19,6 +19,8 @@ repository follow that repository's own agent guidelines, not this file.
 - `tests/` holds the `unittest` suite. A small sample extension under `tests/fixtures/` will be
   the build target (plan step 2); tests never depend on Advanced-Character-Rig.
 - `CHANGELOG.md` records the tool's release notes, with an `Unreleased` section.
+- `proposals/` holds design notes for tool changes that are agreed on but not yet built, one
+  file each. Delete a proposal in the change that implements it.
 - `LICENSE` is the GPL-3.0 text, matching `license` in `pyproject.toml`.
 - `.forgejo/workflows/ci.yml` runs the checks below on pull requests into `main` and into
   `release/**` maintenance branches.
