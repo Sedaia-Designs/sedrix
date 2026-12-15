@@ -1,29 +1,93 @@
 # Sedrix
 
-Sedrix is a bespoke build system for my Python projects, designed
-originally for Blender extensions, with support for other Python project types in the future.
+Sedrix is a build tool for my Python projects, built first for Blender extensions. It wraps
+Blender's own extension build and adds what that build does not cover: release versions,
+changelog notes, release checks, release artifacts and publishing to Forgejo or GitHub.
 
-> **Status: early development.** Nothing is released yet. This README states what the project
-> sets out to do; it will be rewritten once the tool is usable.
+> **Status: 0.2.0, initial development (`0.y.z`).** Publishing to a live forge is not yet
+> proven in a real run. The full reference will follow on a docs site.
 
-## Intentions
+## Features
 
-- **Typed, script-based configuration.** Like Gradle's Kotlin DSL, a project is configured from
-  a typed Python script that plugins extend.
-- **Built around Blender's own extension build.** The tool wraps Blender's build rather than
-  replacing it, and adds what it does not cover: release versions, changelog notes, release
-  artifacts and publishing to Forgejo or GitHub.
-- **Build-only metadata stays out of the package.** Release settings live in the build
-  configuration, not in the extension's manifest.
-- **Release rules run anywhere.** The same git checks for a release run locally and in CI, and
-  can be tested without Blender.
-- **Extensible without changes to the tool.** A project can add its own settings and tasks.
-- **Secrets never leak.** Tokens and other secrets are never written into generated files, logs
-  or error messages.
-- **The usual dev workflow keeps working.** Building an extension with Blender directly still
-  works.
-- **Light footprint.** Python 3.13 or newer, managed with [uv](https://docs.astral.sh/uv/), and
-  no runtime dependencies beyond the standard library.
+- A project is configured from a typed `build.py`, and plugins extend the configuration.
+- Extension manifests are generated from `build.py`, with no release settings in the package.
+- Validation and builds run through Blender's `blender_ext.py`, at the Blender version pinned
+  in `build.py`.
+- Release checks cover the git branch, a clean working tree, a free tag, the changelog and the
+  release artifacts. They run locally and in CI, without Blender.
+- Projects add their own settings and tasks.
+- Secrets come from the environment, `.env.local` or the macOS Keychain, and are never printed.
+- Python 3.13 or newer, managed with [uv](https://docs.astral.sh/uv/). No runtime dependencies
+  beyond the standard library.
+
+## Getting started
+
+Add Sedrix to a project as a development dependency, pinned to a release tag:
+
+```toml
+[tool.uv.sources]
+sedrix = { git = "https://github.com/Sedaia-Designs/sedrix", tag = "v0.2.0" }
+
+[dependency-groups]
+dev = ["sedrix"]
+```
+
+Then run `uv sync --group dev`. `uv.lock` records the exact commit.
+
+A minimal `build.py` at the project root configures the extension and the Blender version:
+
+```python
+from sedrix import Project, Version
+from sedrix.plugins import blender
+
+project = Project(__file__)
+project.apply(blender.Extension, blender.Toolchain)
+
+with project.configure(blender.Extension) as ext:
+    ext.id = "sample_extension"
+    ext.version = Version("1.2.3")
+    ext.name = "Sample Extension"
+    ext.tagline = "A tiny add-on used to test the build tool"
+    ext.maintainer = "Example Maintainer"
+    ext.blender_version_min = "4.2.0"
+    ext.license = ["SPDX:GPL-3.0-or-later"]
+    ext.copyright = ["2026 Example Maintainer"]
+    ext.tags = ["Development", "User Interface"]
+    ext.source_dir = "src"
+    ext.permissions.files = "Read sample data from the extension folder"
+    ext.build.paths_exclude_pattern = ["__pycache__/", ".DS_Store", "/*.zip"]
+
+with project.configure(blender.Toolchain) as toolchain:
+    toolchain.blender = "5.2.2"
+```
+
+List the project's tasks, and see what one task does and which flags it takes:
+
+```sh
+uv run sedrix --list
+uv run sedrix TASK --help
+```
+
+The built-in tasks are:
+
+- `env`: lists the environment keys and secrets the project declares, and whether each is set.
+- `manifest` (`--check`): writes `blender_manifest.toml` into the source folder. `--check`
+  writes nothing and fails if the file is stale.
+- `validate`: validates the extension with Blender's own checks.
+- `build`: builds the extension zip into `dist/`.
+- `changelog`: prints the release notes from `CHANGELOG.md`.
+- `git-check`: checks the release branch and a clean working tree.
+- `release-plan` (`--dry-run`, `--github-output`): checks the release and writes
+  `dist/release-plan.json`. `--dry-run` writes nothing and prints git check failures as warnings.
+- `publish-forgejo` and `publish-github` (`--draft`, `--prerelease`): publish the release plan.
+
+A task exists once the plugin that registers it is applied. The `changelog`, `git-check`,
+`release-plan` and publish tasks come from `changelog.Changelog`, `git.Git`, `release.Release`
+and `forgejo.Forgejo` or `github.GitHub`. The minimal `build.py` above has only `env`,
+`manifest`, `validate` and `build`.
+
+Tokens such as `FORGEJO_TOKEN` and `GITHUB_TOKEN` are read from the environment, `.env.local` or
+the macOS Keychain. Sedrix never prints their values.
 
 ## License
 
