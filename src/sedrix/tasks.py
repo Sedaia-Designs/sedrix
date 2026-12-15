@@ -26,16 +26,27 @@ class Option:
     """A boolean flag a task accepts, given on the command line as `--name`.
 
     The name is lowercase words joined by `-`; anything else raises `ConfigurationError`.
+    `help` is reserved for per-task help.
     """
 
     name: str
     description: str = ""
 
     def __post_init__(self) -> None:
+        if self.name == "help":
+            raise ConfigurationError(
+                "invalid option name 'help': reserved for per-task help"
+            )
         if not _OPTION_NAME.fullmatch(self.name):
             raise ConfigurationError(
                 f"invalid option name {self.name!r}: use lowercase words joined by '-'"
             )
+
+
+def unknown_tasks_message(names: Iterable[str]) -> str:
+    """The error text for task names that are not registered, sorted and quoted."""
+    listed = ", ".join(repr(name) for name in sorted(names))
+    return f"unknown tasks: {listed}"
 
 
 @dataclass(frozen=True)
@@ -245,8 +256,7 @@ class TaskRunner:
             graph[name] = depends_on
             pending.extend(depends_on)
         if unknown:
-            listed = ", ".join(repr(name) for name in sorted(unknown))
-            raise ConfigurationError(f"unknown tasks: {listed}")
+            raise ConfigurationError(unknown_tasks_message(unknown))
         sorter = graphlib.TopologicalSorter(graph)
         try:
             sorter.prepare()

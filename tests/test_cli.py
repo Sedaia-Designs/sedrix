@@ -59,6 +59,75 @@ class CliTests(unittest.TestCase):
         self.assertEqual(out, LISTING)
         self.assertEqual(err, "")
 
+    def test_task_help_shows_description_dependencies_and_flags(self) -> None:
+        manifest = Path(FIXTURE) / "src" / "blender_manifest.toml"
+        before = manifest.read_bytes()
+        code, out, err = self.run_main(["--project-dir", FIXTURE, "manifest", "--help"])
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            out,
+            "manifest  Write blender_manifest.toml from blender.Extension\n"
+            "  flags:\n"
+            "    --check  write nothing; fail if the file is stale\n",
+        )
+        self.assertEqual(err, "")
+        self.assertEqual(manifest.read_bytes(), before)
+
+    def test_task_help_lists_dependencies(self) -> None:
+        code, out, err = self.run_main(["--project-dir", FIXTURE, "build", "--help"])
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            out,
+            "build  Build the extension zip into the output folder\n  depends on: validate\n",
+        )
+        self.assertEqual(err, "")
+
+    def test_short_help_matches_long_help(self) -> None:
+        long = self.run_main(["--project-dir", FIXTURE, "manifest", "--help"])
+        short = self.run_main(["--project-dir", FIXTURE, "manifest", "-h"])
+        self.assertEqual(short, long)
+
+    def test_task_help_for_a_plain_task_is_one_line(self) -> None:
+        code, out, _ = self.run_main(["--project-dir", FIXTURE, "no-description", "--help"])
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "no-description\n")
+        code, out, _ = self.run_main(["--project-dir", FIXTURE, "env", "--help"])
+        self.assertEqual(out, "env  List environment keys and secrets\n")
+
+    def test_task_help_for_an_unknown_task_exits_two(self) -> None:
+        code, out, err = self.run_main(["--project-dir", FIXTURE, "nope", "--help"])
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertEqual(err, "sedrix: error: unknown tasks: 'nope'\n")
+
+    def test_help_applies_only_to_the_task_before_it_and_runs_nothing(self) -> None:
+        code, out, err = self.run_main(["--project-dir", FIXTURE, "hello", "build", "--help"])
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            out, "build  Build the extension zip into the output folder\n  depends on: validate\n"
+        )
+        self.assertEqual(err, "")
+
+    def test_help_for_several_tasks_is_separated_by_a_blank_line(self) -> None:
+        code, out, _ = self.run_main(
+            ["--project-dir", FIXTURE, "hello", "-h", "bundle", "--help"]
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            out,
+            "hello  Say hello\n  flags:\n    --loud  print in upper case\n"
+            "\n"
+            "bundle  Bundle the sample extension\n  depends on: hello\n",
+        )
+
+    def test_other_flags_next_to_help_are_not_validated(self) -> None:
+        code, out, err = self.run_main(
+            ["--project-dir", FIXTURE, "manifest", "--nope", "--help"]
+        )
+        self.assertEqual(code, 0)
+        self.assertTrue(out.startswith("manifest  Write"))
+        self.assertEqual(err, "")
+
     def test_manifest_check_passes_on_the_committed_fixture_manifest(self) -> None:
         code, _, err = self.run_main(["--project-dir", FIXTURE, "manifest", "--check"])
         self.assertEqual(code, 0)
@@ -197,6 +266,12 @@ class CliEnvironmentTests(unittest.TestCase):
         self.assertEqual(
             err, "sedrix: error: missing environment keys: SEDRIX_TEST_TOKEN (test token)\n"
         )
+
+    def test_help_shows_environment_keys_without_checking_them(self) -> None:
+        code, out, err = self.run_in({}, ["push", "--help"])
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "push\n  environment: SEDRIX_TEST_TOKEN\n")
+        self.assertEqual(err, "")
 
     def test_env_task_lists_without_value(self) -> None:
         code, out, err = self.run_in({"SEDRIX_TEST_TOKEN": SENTINEL}, ["env"])

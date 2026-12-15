@@ -333,6 +333,14 @@ class OptionTests(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(ConfigurationError):
                 Option(name)
 
+    def test_help_is_reserved_but_h_is_allowed(self) -> None:
+        with self.assertRaises(ConfigurationError) as caught:
+            Option("help")
+        self.assertEqual(
+            str(caught.exception), "invalid option name 'help': reserved for per-task help"
+        )
+        self.assertEqual(Option("h").name, "h")
+
 
 def flagged(log: list[str], runner_box: list[TaskRunner], name: str, *flags: str) -> Task:
     def action() -> None:

@@ -7,6 +7,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `sedrix <task> --help` (or `-h`) shows a task's description, dependencies, environment keys
+  and flags without running anything.
+
 ### Changed
 
 - The tool is renamed Sedrix. Install it as `sedrix`, run the `sedrix` command and import from
@@ -19,6 +24,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Generated `blender_manifest.toml` headers and the HTTP `User-Agent` name `sedrix`; rerun
   `sedrix manifest` to refresh a checked-in manifest.
 - The repository moved to `Sedaia-Designs/sedrix`.
+- `help` can no longer be used as a task option name.
 
 ## [0.1.0] - 2026-12-14
 
