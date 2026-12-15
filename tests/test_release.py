@@ -11,6 +11,7 @@ from pathlib import Path
 
 from sedrix import Project, Version, lazy
 from sedrix.errors import (
+    BuildError,
     ConfigurationError,
     GitError,
     ReleaseError,
@@ -308,7 +309,7 @@ class PlanTests(ReleaseCase):
     def test_blender_pin_below_min(self) -> None:
         setup = self.setup()
         setup.extension.blender_version_min = "5.3.0"
-        with self.assertRaisesRegex(ReleaseError, r"5\.2\.2 is older than blender_version_min 5\.3\.0"):
+        with self.assertRaisesRegex(BuildError, r"5\.2\.2 is older than blender_version_min 5\.3\.0"):
             make_plan(setup.project)
 
     def test_blender_pin_equal_to_min_and_numeric_compare(self) -> None:
@@ -321,10 +322,10 @@ class PlanTests(ReleaseCase):
     def test_blender_pin_at_or_above_max(self) -> None:
         setup = self.setup()
         setup.extension.blender_version_max = "5.2.2"
-        with self.assertRaisesRegex(ReleaseError, r"5\.2\.2 is not below blender_version_max 5\.2\.2"):
+        with self.assertRaisesRegex(BuildError, r"5\.2\.2 is not below blender_version_max 5\.2\.2"):
             make_plan(setup.project)
         setup.extension.blender_version_max = "5.2.1"
-        with self.assertRaisesRegex(ReleaseError, "not below blender_version_max"):
+        with self.assertRaisesRegex(BuildError, "not below blender_version_max"):
             make_plan(setup.project)
         setup.extension.blender_version_max = "5.2.3"
         make_plan(setup.project)

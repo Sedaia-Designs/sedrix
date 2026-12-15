@@ -23,6 +23,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   move stored secrets to the new service.
 - Generated `blender_manifest.toml` headers and the HTTP `User-Agent` name `sedrix`; rerun
   `sedrix manifest` to refresh a checked-in manifest.
+- `validate` and `build` now fail, before any download or Blender command, when
+  `blender.Toolchain.blender` is outside the extension's `blender_version_min` to
+  `blender_version_max` range (the maximum is exclusive), as `release-plan` already did; the
+  range error from `release-plan` is now a `BuildError`.
 - The repository moved to `Sedaia-Designs/sedrix`.
 - `help` can no longer be used as a task option name.
 

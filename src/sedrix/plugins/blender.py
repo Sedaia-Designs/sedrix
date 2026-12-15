@@ -474,6 +474,28 @@ def package_path(root: Path, toolchain: Toolchain, extension: Extension) -> Path
     return output_dir / name
 
 
+def _triple(text: str) -> tuple[int, int, int]:
+    major, minor, patch = (int(part) for part in text.split("."))
+    return major, minor, patch
+
+
+def check_build_blender(toolchain: Toolchain, extension: Extension) -> str:
+    """Return the pinned build Blender, or raise if the manifest's range excludes it.
+
+    `toolchain` and `extension` must already be validated. The range is
+    `blender_version_min` up to, but not including, `blender_version_max`, as in Blender's
+    manifest. Raises `BuildError` when the pin is older than the minimum or not below the maximum.
+    """
+    pin = cast(str, toolchain.blender)
+    low = cast(str, extension.blender_version_min)
+    high = extension.blender_version_max
+    if _triple(pin) < _triple(low):
+        raise BuildError(f"blender.Toolchain.blender {pin} is older than blender_version_min {low}")
+    if high is not None and _triple(pin) >= _triple(high):
+        raise BuildError(f"blender.Toolchain.blender {pin} is not below blender_version_max {high}")
+    return pin
+
+
 def register_build_tasks(
     project: "Project",
     *,
@@ -535,6 +557,7 @@ def register_build_tasks(
         toolchain = project.config(Toolchain)
         toolchain.validate()
         source = source_folder()
+        check_build_blender(toolchain, project.config(Extension))
         output = make_runner(toolchain).validate(source)
         if output:
             print(output)
@@ -549,6 +572,7 @@ def register_build_tasks(
         toolchain.validate()
         extension = project.config(Extension)
         source = source_folder()
+        check_build_blender(toolchain, extension)
         package = package_path(project.root, toolchain, extension)
         output_dir = package.parent
         explicit = toolchain.package_name is not None

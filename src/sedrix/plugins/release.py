@@ -21,7 +21,7 @@ from sedrix.env import json_default, refuse_secrets, run_command
 from sedrix.errors import ConfigurationError, GitError, ReleaseError
 from sedrix.lazy import Lazy, Prop, resolve
 from sedrix.plugins import git
-from sedrix.plugins.blender import Extension, Toolchain, package_path
+from sedrix.plugins.blender import Extension, Toolchain, check_build_blender, package_path
 from sedrix.tasks import Option
 from sedrix.version import Version
 
@@ -264,26 +264,6 @@ def load_plan(text: str) -> ReleasePlan:
     )
 
 
-def _triple(text: str) -> tuple[int, int, int]:
-    major, minor, patch = (int(part) for part in text.split("."))
-    return major, minor, patch
-
-
-def _check_pin(toolchain: Toolchain, extension: Extension) -> str:
-    pin = cast(str, toolchain.blender)
-    low = cast(str, extension.blender_version_min)
-    high = extension.blender_version_max
-    if _triple(pin) < _triple(low):
-        raise ReleaseError(
-            f"blender.Toolchain.blender {pin} is older than blender_version_min {low}"
-        )
-    if high is not None and _triple(pin) >= _triple(high):
-        raise ReleaseError(
-            f"blender.Toolchain.blender {pin} is not below blender_version_max {high}"
-        )
-    return pin
-
-
 def _check_artifacts(root: Path, artifacts: Sequence[str], package: Path) -> list[str]:
     """Check each artifact and return the root-relative POSIX paths; names must be unique."""
     real_root = root.resolve()
@@ -314,8 +294,9 @@ def make_plan(project: "Project") -> ReleasePlan:
     """Resolve and check everything except git, and return the plan.
 
     Lazies are resolved here, never while `build.py` runs. Raises `ConfigurationError` for
-    invalid or missing configuration, `ReleaseError` for a broken release rule and
-    `SecretLeakError` if a `Secret` is anywhere in the release.
+    invalid or missing configuration, `BuildError` when the pinned build Blender is outside the
+    manifest's range, `ReleaseError` for a broken release rule and `SecretLeakError` if a
+    `Secret` is anywhere in the release.
     """
     extension = project.config(Extension)
     extension.validate()
@@ -359,7 +340,7 @@ def make_plan(project: "Project") -> ReleasePlan:
         if not isinstance(value, str):
             raise ConfigurationError(f"{config.label}.outputs[{name!r}]: must resolve to a string")
 
-    blender = _check_pin(toolchain, extension)
+    blender = check_build_blender(toolchain, extension)
     package = package_path(project.root, toolchain, extension)
     artifacts = _check_artifacts(project.root, config.artifacts, package)
 

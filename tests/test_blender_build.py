@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import shutil
 import tempfile
 import unittest
 import urllib.error
@@ -11,6 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 from sedrix import Project, Version, lazy
+from sedrix.cli import main
 from sedrix.env import CommandResult
 from sedrix.errors import BuildError, ConfigurationError, TaskFailedError
 from sedrix.plugins.blender import (
@@ -578,6 +580,80 @@ class StandaloneTaskTests(unittest.TestCase):
             setup = Setup(folder, FakeCommands())
             setup.toolchain.blender = None
             self.assertIn("required fields not set: blender", setup.failure("validate", ConfigurationError))
+
+
+class BuildRangeTests(unittest.TestCase):
+    def test_pin_inside_the_range_runs_as_before(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            setup = Setup(folder, FakeCommands(zip_writer))
+            setup.project.config(Extension).blender_version_max = "5.3.0"
+            setup.run("build")
+            self.assertEqual([call[3] for call in setup.commands.calls], ["validate", "build"])
+
+    def test_pin_below_min_fails_before_any_download_or_command(self) -> None:
+        for task in ("validate", "build"):
+            with self.subTest(task=task), tempfile.TemporaryDirectory() as folder:
+                commands = FakeCommands(zip_writer)
+                setup = Setup(folder, commands)
+                setup.project.config(Extension).blender_version_min = "5.3.0"
+                text = setup.failure(task, BuildError)
+                self.assertIn("blender.Toolchain.blender 5.2.2 is older than blender_version_min 5.3.0", text)
+                self.assertEqual(setup.downloader.calls, [])
+                self.assertEqual(commands.calls, [])
+                self.assertFalse((setup.folder / "dist").exists())
+
+    def test_build_alone_checks_the_range(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            commands = FakeCommands(zip_writer)
+            setup = Setup(folder, commands)
+            setup.project.config(Extension).blender_version_min = "5.3.0"
+            with self.assertRaisesRegex(BuildError, "is older than"):
+                setup.project.tasks.get("build").action()
+            self.assertEqual(commands.calls, [])
+            self.assertEqual(setup.downloader.calls, [])
+
+    def test_pin_equal_to_max_fails(self) -> None:
+        for task in ("validate", "build"):
+            with self.subTest(task=task), tempfile.TemporaryDirectory() as folder:
+                commands = FakeCommands(zip_writer)
+                setup = Setup(folder, commands)
+                setup.project.config(Extension).blender_version_max = "5.2.2"
+                text = setup.failure(task, BuildError)
+                self.assertIn("blender.Toolchain.blender 5.2.2 is not below blender_version_max 5.2.2", text)
+                self.assertEqual(setup.downloader.calls, [])
+                self.assertEqual(commands.calls, [])
+
+    def test_no_max_accepts_a_pin_far_above_min(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            setup = Setup(folder, FakeCommands(zip_writer))
+            setup.project.config(Extension).blender_version_min = "1.0.0"
+            setup.run("validate")
+            self.assertEqual(len(setup.commands.calls), 1)
+
+    def test_blender_runner_fails_before_blender_version_runs(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            commands = FakeCommands(zip_writer)
+            setup = Setup(folder, commands, environ={"BLENDER_PATH": "/opt/blender"})
+            setup.toolchain.runner = Runner.BLENDER
+            setup.project.config(Extension).blender_version_min = "5.3.0"
+            self.assertIn("is older than", setup.failure("validate", BuildError))
+            self.assertEqual(commands.calls, [])
+
+    def test_main_exits_one_with_the_message(self) -> None:
+        source = Path(__file__).parent / "fixtures" / "sample_extension"
+        with tempfile.TemporaryDirectory() as folder:
+            copy = Path(folder) / "sample_extension"
+            shutil.copytree(source, copy, ignore=shutil.ignore_patterns("__pycache__"))
+            build_py = copy / "build.py"
+            build_py.write_text(
+                build_py.read_text(encoding="utf-8").replace('toolchain.blender = "5.2.2"', 'toolchain.blender = "4.1.0"'),
+                encoding="utf-8",
+            )
+            err = io.StringIO()
+            with redirect_stdout(io.StringIO()), mock.patch("sys.stderr", err):
+                code = main(["--project-dir", str(copy), "build"])
+            self.assertEqual(code, 1)
+            self.assertIn("blender.Toolchain.blender 4.1.0 is older than blender_version_min 4.2.0", err.getvalue())
 
 
 class BlenderRunnerTests(unittest.TestCase):

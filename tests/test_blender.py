@@ -10,6 +10,7 @@ from pathlib import Path
 from sedrix import Project, Version
 from sedrix.env import Secret
 from sedrix.errors import (
+    BuildError,
     ConfigurationError,
     ManifestError,
     SecretLeakError,
@@ -22,6 +23,8 @@ from sedrix.plugins.blender import (
     FileManifestStore,
     Permissions,
     Platform,
+    Toolchain,
+    check_build_blender,
     register_manifest_task,
     render_manifest,
 )
@@ -409,6 +412,41 @@ class RenderTests(unittest.TestCase):
                 },
             },
         )
+
+
+class CheckBuildBlenderTests(unittest.TestCase):
+    def check(self, pin: str, low: str, high: str | None) -> str:
+        extension = make_extension()
+        extension.blender_version_min = low
+        extension.blender_version_max = high
+        toolchain = Toolchain()
+        toolchain.blender = pin
+        return check_build_blender(toolchain, extension)
+
+    def test_returns_the_pin_inside_the_range(self) -> None:
+        self.assertEqual(self.check("5.2.2", "4.2.0", "5.3.0"), "5.2.2")
+        self.assertEqual(self.check("4.2.0", "4.2.0", None), "4.2.0")
+        self.assertEqual(self.check("12.0.0", "4.2.0", None), "12.0.0")
+
+    def test_below_min(self) -> None:
+        with self.assertRaisesRegex(
+            BuildError, r"^blender\.Toolchain\.blender 4\.1\.9 is older than blender_version_min 4\.2\.0$"
+        ):
+            self.check("4.1.9", "4.2.0", None)
+
+    def test_compares_numbers_not_text(self) -> None:
+        with self.assertRaises(BuildError):
+            self.check("5.9.0", "5.10.0", None)
+        self.assertEqual(self.check("5.10.0", "5.9.0", None), "5.10.0")
+
+    def test_max_is_exclusive(self) -> None:
+        with self.assertRaisesRegex(
+            BuildError, r"^blender\.Toolchain\.blender 5\.3\.0 is not below blender_version_max 5\.3\.0$"
+        ):
+            self.check("5.3.0", "4.2.0", "5.3.0")
+        with self.assertRaisesRegex(BuildError, "is not below"):
+            self.check("5.4.0", "4.2.0", "5.3.0")
+        self.assertEqual(self.check("5.2.9", "4.2.0", "5.3.0"), "5.2.9")
 
 
 class FakeStore:
