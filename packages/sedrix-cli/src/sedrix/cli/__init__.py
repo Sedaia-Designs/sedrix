@@ -1,5 +1,7 @@
 """Command-line interface for Sedrix."""
 import argparse
+from collections.abc import Sequence
+from importlib.metadata import version
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line and return the process exit code"""
@@ -11,7 +13,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "[TASK [--FLAG ...] [--help]] ..."
         ),
         description="A typed, plugin-extensible build tool for uv based Python projects",
-        epilog=(),
+        epilog=None,
         allow_abbrev=False,
     )
 
