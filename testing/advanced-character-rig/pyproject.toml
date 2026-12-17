@@ -1,0 +1,39 @@
+[project]
+name = "Sakura_Rig_Utilities"
+version = "4.0.0"
+requires-python = ">=3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "black==26.5.1",
+    "fake-bpy-module-5-1>=20260730",
+    "pdoc>=16.0.0",
+    "pyright",
+    "sedrix",
+]
+
+[tool.pyright]
+include = ["src", ".scripts", "tests", "build.py", "build_logic"]
+exclude = ["src/lib", ".venv", "**/__pycache__"]
+# Tests import `core` as a top-level package from src/.
+extraPaths = ["src"]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.13"
+typeCheckingMode = "basic"
+reportMissingModuleSource = "none"
+reportOptionalMemberAccess = "none"
+reportOptionalSubscript = "none"
+reportOptionalCall = "none"
+reportAttributeAccessIssue = "none"
+reportArgumentType = "none"
+reportInvalidTypeForm = "none"
+reportUnboundVariable = "none"
+reportCallIssue = "none"
+reportAssignmentType = "none"
+reportSelfClsParameterName = "none"
+reportUnusedExpression = "none"
+
+[tool.uv.sources]
+sedrix = { git = "https://github.com/Sedaia-Designs/sedrix", tag = "v0.2.0" }

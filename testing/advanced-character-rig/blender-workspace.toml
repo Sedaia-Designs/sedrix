@@ -1,0 +1,8 @@
+addon_symlink_name = "Sakura_Rig_GUI_Dev"
+source_folder = "./"
+run_arguments = ""
+blender_log_level = "INFO"
+reload_on_save = false
+just_my_code = true
+extensions_repository = "pycharm_blender"
+blend_file_to_open = "src/lib/SACR.B7.5.0.blend"

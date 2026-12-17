@@ -1,0 +1,41 @@
+# Operating-system metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local workspace state
+.idea/
+.vscode/
+/.hidden/
+.migration-backups/
+*.code-workspace
+
+# Python and test artifacts
+**/__pycache__/
+**/*.py[cod]
+**/*$py.class
+**/*.so
+
+# Blender backup files
+**/*.blend[0-9]*
+**/*.blend@
+**/*.blend~
+
+# Agent-local state
+.junie/
+
+# Rig source working files
+/src/lib/*.psd
+/src/lib/*.docs
+/src/lib/*.assets
+/src/lib/*.hidden
+/src/lib/textures/
+
+# Legacy Code
+/.legacy/
+
+# Locally built extension packages
+/dist/
+
+# Local planning notes (plans and run logs for the run-plan skill)
+/.scratchbook/

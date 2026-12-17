@@ -1,0 +1,122 @@
+# Build the extension and publish a Forgejo release with Sedrix.
+#
+# The Forgejo counterpart of .github/workflows/release.yml. Run it by hand from
+# Actions > Release extension > Run workflow, on `main`. The release is
+# configured in build.py and build_logic/ and carried out by Sedrix tasks, so
+# this file only orders them:
+#
+# 1. `release-plan` checks the release before anything slow runs: the run is on
+#    the release branch (main), the working tree is clean, the tag is free,
+#    the changelog has the sections for both versions, and every artifact
+#    exists. A bad configuration fails here. It writes dist/release-plan.json
+#    and the step outputs used below.
+# 2. Compile, Pyright, the tests, `manifest --check`, `validate` and `build`.
+#    Validation and the build use blender_ext.py at the Blender version pinned
+#    by blender.Toolchain in build.py, so Blender is not installed.
+# 3. `publish-forgejo` checks the forge, tags the commit through its API, creates
+#    the release, uploads the package and the extra artifacts, and deletes the
+#    tag and release again if anything fails, so the run can simply be retried.
+#
+# The token is given only to the publish step, through its environment.
+# `github.token` is the run's automatic token, so no secrets are needed.
+
+name: Release extension
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: "Create the release as a draft"
+        type: boolean
+        default: false
+      prerelease:
+        description: "Mark as a pre-release (pre-release versions always are)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-extension
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      # The tag-free check needs the full history and the existing tags.
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install uv
+        run: python -m pip install --disable-pip-version-check "uv==0.11.7"
+
+      - name: Install the development environment
+        run: uv sync --group dev --locked
+
+      - name: Check the release and write the release plan
+        id: plan
+        run: uv run sedrix release-plan --github-output
+
+      - name: Compile
+        run: uv run python -m compileall -q src tests
+
+      - name: Type check
+        run: uv run pyright
+
+      - name: Run the tests
+        run: uv run python -m unittest discover -s tests
+
+      - name: Check that the manifest is up to date
+        run: uv run sedrix manifest --check
+
+      - name: Validate the extension
+        run: uv run sedrix validate
+
+      - name: Build the extension
+        run: uv run sedrix build
+
+      - name: List the package contents
+        env:
+          PACKAGE: ${{ steps.plan.outputs.package }}
+        run: unzip -l "dist/$PACKAGE"
+
+      - name: Summarise the release
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          TITLE: ${{ steps.plan.outputs.title }}
+          PACKAGE: ${{ steps.plan.outputs.package }}
+        run: |
+          {
+            echo "## $TITLE"
+            echo
+            echo "- Tag: \`$TAG\`"
+            echo "- Package: \`$PACKAGE\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Only this step sees the token. The workflow inputs reach the shell
+      # through the environment. Forgejo may pass workflow_dispatch booleans as
+      # the strings "true" and "false", and the string "false" is truthy in
+      # expressions, so the flags are built here by comparing to "true".
+      - name: Publish the release
+        env:
+          FORGEJO_TOKEN: ${{ github.token }}
+          INPUT_DRAFT: ${{ inputs.draft }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          flags=()
+          [[ "$INPUT_DRAFT" == "true" ]] && flags+=(--draft)
+          [[ "$INPUT_PRERELEASE" == "true" ]] && flags+=(--prerelease)
+          uv run sedrix publish-forgejo "${flags[@]}"
