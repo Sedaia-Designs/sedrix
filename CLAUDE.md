@@ -1,10 +1,15 @@
 # Agent Guidelines
 
-This repository is Sedrix (`sedrix`): a small, typed Python build tool,
-designed first for Blender extensions with other Python project types to follow, configured
-from a project's `build.py` and extended by plugins. It is in early
-development; `.scratchbook/build-system.md` holds the plan, and its build order says what exists
-next. Advanced-Character-Rig is its first consumer and testing ground; steps done in that
+This repository is Sedrix (`sedrix`): a typed Python build system that extends uv in the style
+of Gradle, configured from a project's `pyproject.toml` and `build.sedrix.py` and extended by
+plugins. Blender extensions are supported by a built-in plugin; they are not the core purpose
+of the system.
+
+The core is being rewritten. **Read `docs/rewrite-core-rules.md` before any design or
+implementation work**; it holds the rules for the rewrite and takes precedence where this file,
+the existing code or `.scratchbook/build-system.md` (the plan for the previous design) disagree.
+
+Advanced-Character-Rig is Sedrix's first consumer and testing ground; steps done in that
 repository follow that repository's own agent guidelines, not this file.
 
 ## Layout
@@ -39,7 +44,7 @@ repository follow that repository's own agent guidelines, not this file.
 - Standard library only at runtime. Do not add a runtime dependency; development tools go in
   the `dev` dependency group.
 - Pyright strict mode on the package. Keep public APIs fully typed.
-- A project's `build.py` reads like settings only. Behaviour belongs in plugins and in the
+- A project's `build.sedrix.py` reads like settings only. Behaviour belongs in plugins and in the
   project's `build_logic/` package.
 - Anything that touches the outside world (git, HTTP, environment sources, the `blender_ext.py`
   runner, the file system where practical) sits behind a `typing.Protocol`, so tests can swap
@@ -114,7 +119,7 @@ strictly.
 - Pre-releases (`-alpha.N`, `-beta.N`, `-rc.N`) mark the run-up to a specific release, mainly
   `1.0.0`: `0.9.0` → `1.0.0-alpha.1` → `1.0.0-beta.1` → `1.0.0-rc.1` → `1.0.0`. They are not
   used for early development builds.
-- `1.0.0` declares the `build.py` API, plugin protocol and CLI stable; after it, breaking
+- `1.0.0` declares the `build.sedrix.py` API, plugin protocol and CLI stable; after it, breaking
   changes need a major bump.
 - Python packaging uses PEP 440, not semver. `pyproject.toml` holds the PEP 440 form; git tags
   (`v<version>`) and `CHANGELOG.md` headings hold the semver form. Plain `X.Y.Z` is the same in
