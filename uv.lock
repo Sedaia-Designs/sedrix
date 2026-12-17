@@ -396,12 +396,6 @@ dev = [
 name = "sedrix-cli"
 version = "0.3.0"
 source = { editable = "packages/sedrix-cli" }
-dependencies = [
-    { name = "sedrix-core" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "sedrix-core", editable = "packages/sedrix-core" }]
 
 [[package]]
 name = "sedrix-core"
