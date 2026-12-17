@@ -27,7 +27,8 @@ several steps.
    it. More than one: ask which.
 2. **Step.** Use the number given. Otherwise take the first step in the plan's
    build order that has no `**Done <date>**` note.
-3. **Read the whole plan**, not just the step: the decisions table, the open
+3. **Read the whole plan** and `docs/rewrite-core-rules.md`, which takes precedence over a plan
+   written for the previous design. Read all of the plan, not just the step: the decisions table, the open
    questions, linked plans, and every earlier step's notes. Earlier notes often
    hand work forward ("left to step 3", "For step 3: …"); those are part of this
    step's scope.
@@ -76,7 +77,7 @@ If nothing is open, say so in one line and go on.
 | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | Mechanical: fixtures, renames, wiring an existing pattern into one more place, docs                       | `haiku`                                                                               |
 | Ordinary implementation: model types, plugins, tasks, CLI, CI scripts, tests, following a design the plan spells out | `sonnet` (the default)                                                       |
-| Secrets handling, release and publishing code (tags, forge APIs, rollback), network code, the public `build.py` API, or a design the plan leaves loose | `sonnet`, with a tighter brief and a closer review; tell the user it is a risky step |
+| Secrets handling, release and publishing code (tags, forge APIs, rollback), network code, the public `build.sedrix.py` API, or a design the plan leaves loose | `sonnet`, with a tighter brief and a closer review; tell the user it is a risky step |
 
 Don't hand steps to the local models through OpenCode. Tested on 2026-12-13
 against `haiku` on three `haiku`-level tasks (implement to a spec, write tests,
@@ -125,7 +126,7 @@ Decisions already made (don't revisit): <bullets, including phase 1 answers
 and anything you settled from conventions>.
 
 Start from: <files and symbols to read or extend, with paths; the existing
-pattern to copy, e.g. "follow the EnvSource protocol in src/sedrix/env.py">.
+pattern to copy, e.g. "follow the protocol in packages/sedrix-core/src/sedrix/core/<module>.py">.
 
 Scope: <the work, as a checklist>.
 Out of scope: <the next steps' work, and anything tempting but not asked>.
@@ -136,7 +137,7 @@ Step-specific rules: <only what the agent's standing rules don't cover, e.g.
 
 Verify before reporting: <exact commands beyond the agent's standard three
 (`compileall`, `pyright`, `unittest discover`), e.g. a single test module
-`uv run python -m unittest tests.test_release_info`, or a tool's own CLI>.
+`uv run python -m unittest discover -s packages/sedrix-core/tests -p test_<name>.py`, or a tool's own CLI>.
 ```
 
 The agent's standing rules already say: don't commit, don't edit the plan,
@@ -157,8 +158,8 @@ Treat the report as a claim to check, not a result.
    later step crept in; the phase 1 decisions and the plan's decisions table
    are followed; earlier steps' hand-forward notes are honoured.
 3. **Run the checks yourself.** The verify commands from the brief, plus
-   `uv run python -m compileall -q src tests`, `uv run pyright` and
-   `uv run python -m unittest discover -s tests`. Paste real output when you
+   `uv run python -m compileall -q src packages`, `uv run pyright` and
+   `(set -e; for p in packages/*/; do uv run python -m unittest discover -s "${p}tests"; done)`. Paste real output when you
    report. For a step in another repository, run that repository's checks
    from its `AGENTS.md` instead. List what only a real run can prove (a
    `blender_ext.py` build, a task inside Blender, a forge release, a CI run),

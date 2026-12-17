@@ -35,9 +35,9 @@ Keep prompts non-blocking when a safe reversible assumption permits progress. As
 
 Explain concepts where they affect the active task:
 
-- packaging with uv: `pyproject.toml`, the `src/` layout, entry points, and dependency groups;
+- packaging with uv: `pyproject.toml`, workspaces, namespace packages, the `src/` layout, entry points, and dependency groups;
 - typing for a public API: PEP 695 generics, protocols, dataclasses, and Pyright strict mode;
-- executing a configuration script (`build.py`) and keeping configuration separate from execution;
+- executing a configuration script (`build.sedrix.py`) and keeping configuration separate from execution;
 - lazy values, plugin registration, and ordering tasks with `graphlib`;
 - running git, HTTP and `blender_ext.py` behind protocols so tests can swap them;
 - handling secrets: where values come from, how they leak, and how CI masks them;
@@ -48,7 +48,7 @@ Prefer examples from the repository root and the active diff. Distinguish Python
 
 ## Connect the Tool to Blender
 
-This repository builds Blender extensions; it is not one. Explain Blender concepts where the tool touches them: the extension manifest schema, `blender --command extension build/validate` and `blender_ext.py`, extension IDs and versions, and tasks that run inside Blender with `blender --background --python`. Code that runs inside Blender uses its bundled Python (3.13 from Blender 5.1); the tool itself runs on the project's uv interpreter.
+This repository is a general build system, with Blender extension support as one built-in plugin; it is not itself a Blender extension. Explain Blender concepts where the tool touches them: the extension manifest schema, `blender --command extension build/validate` and `blender_ext.py`, extension IDs and versions, and tasks that run inside Blender with `blender --background --python`. Code that runs inside Blender uses its bundled Python (3.13 from Blender 5.1); the tool itself runs on the project's uv interpreter.
 
 ## Review and Debug as a Teacher
 

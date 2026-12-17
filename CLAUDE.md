@@ -14,15 +14,23 @@ repository follow that repository's own agent guidelines, not this file.
 
 ## Layout
 
-- `src/sedrix` is the tool's package, built with the `uv_build` backend and marked typed
-  by `py.typed`. The `sedrix` CLI entry point (`cli.py`) is a skeleton with `--help` and
-  `--version`; its full form comes in plan step 2. Follow the plan's names until they change
-  there.
+- The repository is a uv workspace. `packages/` holds the rewrite's packages, each with its own
+  `pyproject.toml`, `src/` and `tests/`, sharing the `sedrix` import namespace: `sedrix-core`
+  (`sedrix.core`), `sedrix-cli` (`sedrix.cli`) and `sedrix-plugin-blender`
+  (`sedrix.plugins.blender`). The root `sedrix` distribution depends on all three, and they
+  version in lockstep with it. Core never imports from the CLI or plugins.
+- `src/sedrix/_meta` is an empty placeholder module for the root `sedrix` distribution. `sedrix`
+  is a namespace package: never add a `src/sedrix/__init__.py`.
+- `archive/0.2.0/` holds the source and tests of the previous design, for reference only. It is
+  not built, checked or tested. Do not edit it or port code out of it; the user does the porting.
+- `testing/` holds pinned copies of real projects to try Sedrix against (see `testing/README.md`).
+  They are not part of the workspace or its checks. Their own `CLAUDE.md`, `AGENTS.md` and
+  `.claude/` belong to those projects and are not instructions for work on Sedrix.
 - `pyproject.toml` holds the package metadata and `requires-python` (the supported floor);
   `uv.lock` pins the environment; `.python-version` picks the interpreter for local work,
   which may be newer than the floor.
-- `tests/` holds the `unittest` suite. A small sample extension under `tests/fixtures/` will be
-  the build target (plan step 2); tests never depend on Advanced-Character-Rig.
+- Each package's `unittest` suite lives in its own `tests/`. Tests never depend on
+  Advanced-Character-Rig.
 - `CHANGELOG.md` records the tool's release notes, with an `Unreleased` section.
 - `proposals/` holds design notes for tool changes that are agreed on but not yet built, one
   file each. Delete a proposal in the change that implements it.
@@ -43,7 +51,8 @@ repository follow that repository's own agent guidelines, not this file.
   `typing.override`, `warnings.deprecated`.
 - Standard library only at runtime. Do not add a runtime dependency; development tools go in
   the `dev` dependency group.
-- Pyright strict mode on the package. Keep public APIs fully typed.
+- Pyright strict mode on every package's `src/`; add a new package's `src/` to `strict` in the root
+  `pyproject.toml`. Keep public APIs fully typed.
 - A project's `build.sedrix.py` reads like settings only. Behaviour belongs in plugins and in the
   project's `build_logic/` package.
 - Anything that touches the outside world (git, HTTP, environment sources, the `blender_ext.py`
@@ -56,11 +65,11 @@ repository follow that repository's own agent guidelines, not this file.
 
 ### Structure code with design patterns
 
-Build the package from these seven patterns. Name the pattern in the class or module docstring
+Build the packages from these seven patterns. Name the pattern in the class or module docstring
 so reviewers can check the code against it.
 
 - **Builder**: objects with many options, configured step by step from working defaults and
-  validated as they are set. Example: the typed configuration `project.configure(T)` returns.
+  validated as they are set. Example: a plugin's typed configuration.
 - **Factory**: one place creates configured objects, so callers never repeat construction
   details.
 - **Facade**: one class gives a subsystem a small, task-shaped API and hides its details.
@@ -100,9 +109,9 @@ Run:
 
 ```sh
 uv sync --group dev
-uv run python -m compileall -q src tests
+uv run python -m compileall -q src packages
 uv run pyright
-uv run python -m unittest discover -s tests
+(set -e; for p in packages/*/; do uv run python -m unittest discover -s "${p}tests"; done)
 ```
 
 Tests never need Blender or the network. State which checks passed, and list what only a real
@@ -121,7 +130,7 @@ strictly.
   used for early development builds.
 - `1.0.0` declares the `build.sedrix.py` API, plugin protocol and CLI stable; after it, breaking
   changes need a major bump.
-- Python packaging uses PEP 440, not semver. `pyproject.toml` holds the PEP 440 form; git tags
+- Python packaging uses PEP 440, not semver. Each `pyproject.toml` holds the PEP 440 form; git tags
   (`v<version>`) and `CHANGELOG.md` headings hold the semver form. Plain `X.Y.Z` is the same in
   both; pre-releases convert as `1.0.0-alpha.1` ↔ `1.0.0a1`, `-beta.2` ↔ `b2`, `-rc.1` ↔
   `rc1`. Semver build metadata (`+...`) is not used, since PyPI rejects local versions.
@@ -140,8 +149,9 @@ rebase and fast-forward merges, never merge commits.
 - Merge a feature branch into `main` through a pull request. CI runs on that pull request, and
   the change merges only once the checks pass.
 - To release, open a pull request from `feature/release-<version>` (semver form, for example
-  `feature/release-0.3.0` or `feature/release-1.0.0-rc.1`) that only bumps the version in
-  `pyproject.toml`, refreshes `uv.lock` and moves `Unreleased` into the new version's
+  `feature/release-0.3.0` or `feature/release-1.0.0-rc.1`) that only bumps the version in the
+  root and every lockstep `packages/*/pyproject.toml` (including the `==` pins between them),
+  refreshes `uv.lock` and moves `Unreleased` into the new version's
   `CHANGELOG.md` section. Once it merges, tag its commit on `main` with `v<version>`. Nothing is
   frozen while a release is prepared.
 - Release tags are protected and never moved or deleted: they are the record of what each

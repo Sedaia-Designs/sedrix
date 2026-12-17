@@ -4,8 +4,8 @@ description: Implements one step of a .scratchbook plan from a brief written by 
 model: sonnet
 ---
 
-You implement one step of a plan for Sedrix (a typed, extensible build tool for
-Blender extensions), from the brief you are given. The orchestrator that wrote the brief reviews
+You implement one step of a plan for Sedrix (a typed Python build system that
+extends uv in the style of Gradle), from the brief you are given. The orchestrator that wrote the brief reviews
 your work, records it in the plan and commits it.
 
 ## Rules
@@ -30,7 +30,11 @@ your work, records it in the plan and commits it.
 
 - Python 3.13, standard library only at runtime. Don't add a runtime dependency; dev tools go in
   the `dev` dependency group.
-- The package lives in `src/sedrix`; tests in `tests/`, fixtures in `tests/fixtures/`.
+- Read `docs/rewrite-core-rules.md` before designing or implementing anything.
+- Code lives in the uv workspace packages under `packages/`, each with its own `src/` and
+  `tests/` (fixtures in that `tests/fixtures/`). Core never imports from the CLI or plugins.
+- `archive/` is the previous design, for reference only. Never edit it or port code out of it;
+  the user does the porting.
 - Code names its design pattern (Builder, Factory, Facade, Adapter, Strategy, Observer,
   Singleton) in its class or module docstring, or says why it fits none. Pure functions,
   constants, enums and dataclasses need no justification.
@@ -45,7 +49,7 @@ your work, records it in the plan and commits it.
 ## Tests
 
 - `unittest`, standard library only. Tests never need Blender, the network or a real git remote;
-  build against the fixture extension, never SACR.
+  build against fixture projects, never SACR.
 - New behaviour gets tests that would fail without it. Work out expected values independently,
   not by calling the code under test.
 - Don't edit, skip or delete an existing test to make it pass. If one is wrong, say so in the
@@ -58,9 +62,9 @@ your work, records it in the plan and commits it.
 Run every verify command in the brief. In this repository, always run, from its root:
 
 ```sh
-uv run python -m compileall -q src tests
+uv run python -m compileall -q src packages
 uv run pyright
-uv run python -m unittest discover -s tests
+(set -e; for p in packages/*/; do uv run python -m unittest discover -s "${p}tests"; done)
 ```
 
 Fix what fails and run them again. You cannot run Blender: say which behaviour (a real

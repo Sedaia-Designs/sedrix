@@ -5,7 +5,7 @@ description: Edit, curate, or review this repository's CHANGELOG.md and release 
 
 # Edit Changelog
 
-Produce a human-readable account of notable net changes between the previous released extension and the current state. Treat commits as evidence, not as changelog entries. Do not edit `CHANGELOG.md` unless the user asks.
+Produce a human-readable account of notable net changes between the previous release and the current state. Treat commits as evidence, not as changelog entries. Do not edit `CHANGELOG.md` unless the user asks.
 
 ## Establish the Release Baseline
 
@@ -15,7 +15,7 @@ Produce a human-readable account of notable net changes between the previous rel
 4. Compare final behavior with the predecessor. Record only the resulting delta.
 5. Reconcile version, compatibility, and date claims with `pyproject.toml`; do not silently change its metadata.
 
-The tool has one version, the `version` in `pyproject.toml`, and sections are headed `## [<version>] - <YYYY-MM-DD>`. Write for people who configure the tool in a `build.py` or write plugins: call out changes to the public API (`Project`, configuration types, plugin and task interfaces, the CLI, generated output) and anything that breaks an existing `build.py`.
+Sedrix's core, CLI and built-in plugins share one version, the `version` in the root `pyproject.toml`, and sections are headed `## [<version>] - <YYYY-MM-DD>`. Write for people who configure the tool in a `build.sedrix.py` or write plugins: call out changes to the public API (`Project`, configuration types, plugin and task interfaces, the CLI, generated output) and anything that breaks an existing build script.
 
 Do not log intermediate defects that were fixed, reverted, replaced, or removed before release.
 

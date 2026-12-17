@@ -59,7 +59,7 @@ git diff --staged
 git diff --staged --check
 ```
 
-Run validation proportional to the staged change. For Python, run `uv run python -m compileall -q src tests`, `uv run pyright`, and `uv run python -m unittest discover -s tests`. After changes to the manifest writer, compare a generated manifest from the test fixtures with the previous one.
+Run validation proportional to the staged change. For Python, run `uv run python -m compileall -q src packages`, `uv run pyright`, and `(set -e; for p in packages/*/; do uv run python -m unittest discover -s "${p}tests"; done)`. After changes to the manifest writer, compare a generated manifest from the test fixtures with the previous one.
 
 ## Commit and Confirm
 
