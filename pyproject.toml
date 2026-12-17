@@ -1,6 +1,6 @@
 [project]
 name = "sedrix"
-version = "0.2.0"
+version = "0.3.0"
 description = "A typed, plugin-extensible build tool for Blender extensions"
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -9,7 +9,11 @@ authors = [
     { name = "SakuraSedaia", email = "email@sakura-sedaia.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "sedrix-core==0.3.0",
+    "sedrix-cli==0.3.0",
+    "sedrix-plugin-blender==0.3.0",
+]
 
 [build-system]
 requires = ["uv_build>=0.11.7,<0.12.0"]
@@ -24,19 +28,23 @@ dev = [
     "ruff>=0.17.7",
 ]
 
-[project.scripts]
-sedrix = "sedrix.cli:main"
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+sedrix-core = { workspace = true }
+sedrix-cli = { workspace = true }
+sedrix-plugin-blender = { workspace = true }
+
+[tool.uv.build-backend]
+module-name = "sedrix._meta"
 
 [tool.pyright]
-include = ["src", "tests"]
-strict = ["src"]
+include = ["src", "packages"]
+strict = ["src", "packages/sedrix-core/src", "packages/sedrix-cli/src", "packages/sedrix-plugin-blender/src"]
 pythonVersion = "3.13"
 venvPath = "."
 venv = ".venv"
 
-[[tool.pyright.executionEnvironments]]
-root = "tests/fixtures/sample_extension"
-extraPaths = ["src"]
-
-[[tool.pyright.executionEnvironments]]
-root = "."
+[tool.ruff]
+extend-exclude = ["archive", "testing"]

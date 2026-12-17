@@ -2,6 +2,14 @@ version = 1
 revision = 3
 requires-python = ">=3.13"
 
+[manifest]
+members = [
+    "sedrix",
+    "sedrix-cli",
+    "sedrix-core",
+    "sedrix-plugin-blender",
+]
+
 [[package]]
 name = "click"
 version = "8.5.1"
@@ -351,8 +359,13 @@ wheels = [
 
 [[package]]
 name = "sedrix"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "." }
+dependencies = [
+    { name = "sedrix-cli" },
+    { name = "sedrix-core" },
+    { name = "sedrix-plugin-blender" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -364,6 +377,11 @@ dev = [
 ]
 
 [package.metadata]
+requires-dist = [
+    { name = "sedrix-cli", editable = "packages/sedrix-cli" },
+    { name = "sedrix-core", editable = "packages/sedrix-core" },
+    { name = "sedrix-plugin-blender", editable = "packages/sedrix-plugin-blender" },
+]
 
 [package.metadata.requires-dev]
 dev = [
@@ -373,6 +391,33 @@ dev = [
     { name = "pyright" },
     { name = "ruff", specifier = ">=0.17.7" },
 ]
+
+[[package]]
+name = "sedrix-cli"
+version = "0.3.0"
+source = { editable = "packages/sedrix-cli" }
+dependencies = [
+    { name = "sedrix-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "sedrix-core", editable = "packages/sedrix-core" }]
+
+[[package]]
+name = "sedrix-core"
+version = "0.3.0"
+source = { editable = "packages/sedrix-core" }
+
+[[package]]
+name = "sedrix-plugin-blender"
+version = "0.3.0"
+source = { editable = "packages/sedrix-plugin-blender" }
+dependencies = [
+    { name = "sedrix-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "sedrix-core", editable = "packages/sedrix-core" }]
 
 [[package]]
 name = "sortedcontainers"
