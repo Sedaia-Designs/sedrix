@@ -1,0 +1,27 @@
+[tool.importlinter]
+root_packages = [
+    "sedrix.core",
+    "sedrix.cli",
+    "sedrix.plugins.blender"
+]
+
+[[tool.importlinter.contracts]]
+id="core-is-independent"
+name = "Core never imports the CLI or Plugins"
+type = "forbidden"
+source_modules = ["sedrix.core"]
+forbidden_modules = ["sedrix.cli", "sedrix.plugins.*"]
+
+[[tool.importlinter.contracts]]
+id = "cli-is-standalone"
+name = "The CLI is a launcher and imports neither core nor plugins"
+type = "forbidden"
+source_modules = ["sedrix.cli"]
+forbidden_modules = ["sedrix.core", "sedrix.plugins.*"]
+
+[[tool.importlinter.contracts]]
+id = "plugins-do-not-use-cli"
+name = "The plugins never imports the CLI"
+type = "forbidden"
+source_modules = ["sedrix.plugins.*"]
+forbidden_modules = ["sedrix.cli"]

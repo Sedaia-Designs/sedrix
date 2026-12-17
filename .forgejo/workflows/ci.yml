@@ -2,9 +2,9 @@
 # request into main or a release/** maintenance branch (or by hand from the
 # Actions tab).
 #
-# Runs the checks from CLAUDE.md (compile, Pyright, unit tests) on Python
-# 3.13 and 3.14. It does not need
-# Blender and does not build or release anything.
+# Runs the checks from CLAUDE.md (compile, Pyright, unit tests) and Import
+# Linter on Python 3.13 and 3.14. It does not need Blender and does not build
+# or release anything.
 
 name: CI
 
@@ -47,6 +47,9 @@ jobs:
 
       - name: Type check
         run: uv run pyright
+
+      - name: Check import contracts
+        run: uv run lint-imports importlinter.toml
 
       - name: Run the tests
         run: |
