@@ -5,7 +5,7 @@ description = "Command-line interface for Sedrix"
 license = "GPL-3.0-or-later"
 authors = [{ name = "SakuraSedaia", email = "email@sakura-sedaia.com" }]
 requires-python = ">=3.13"
-dependencies = ["sedrix-core==0.3.0"]
+dependencies = ["sedrix-core>=0.3.0"]
 
 [build-system]
 requires = ["uv_build>=0.11.7,<0.12.0"]
