@@ -1,6 +1,6 @@
-# Validate the codebase on GitHub Actions for every pull
-# request into main or a release/** maintenance branch (or by hand from the
-# Actions tab).
+# Validate the codebase on GitHub Actions for every push to main or a
+# release/** maintenance branch (which is how changes arrive from the Forgejo
+# mirror), for every pull request into them, or by hand from the Actions tab.
 #
 # Runs the checks from CLAUDE.md (compile, Pyright, unit tests) and Import
 # Linter on Python 3.13 and 3.14. It does not need Blender and does not build
@@ -9,6 +9,8 @@
 name: CI
 
 on:
+  push:
+    branches: [main, 'release/**']   # commits mirrored from Forgejo
   pull_request:
     branches: [main, 'release/**']   # changes into the trunk, patches into a maintenance line
   workflow_dispatch:
