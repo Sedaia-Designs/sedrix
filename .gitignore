@@ -24,4 +24,5 @@ build/
 .DS_Store
 
 # Scratch and Playgrounds
-.scratchbook
+.scratchbook/
+playground/
