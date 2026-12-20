@@ -1,3 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["packages/sedrix-cli", "packages/sedrix-core", "packages/sedrix-bindings"]
+members = [
+    "packages/sedrix-cli",
+    "packages/sedrix-core",
+    "packages/sedrix-bindings"
+]
