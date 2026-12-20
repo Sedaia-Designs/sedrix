@@ -8,3 +8,6 @@ readme = "../../README.md" # Points to the root Readme
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"] }
 sedrix-core = { path = "../sedrix-core" }
+
+[dev-dependencies]
+sedrix-core = { path = "../sedrix-core", features = ["testing"] }
