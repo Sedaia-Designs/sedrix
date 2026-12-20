@@ -1,0 +1,17 @@
+[build-system]
+requires = ["maturin>=1.9,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "sedrix"
+version = "0.1.0"
+description = "Python bindings for Sedrix"
+readme = "README.md"
+license = "GPL-3.0-only"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.maturin]
+python-source = "python"
+module-name = "sedrix._sedrix"
+features = ["pyo3/extension-module"]

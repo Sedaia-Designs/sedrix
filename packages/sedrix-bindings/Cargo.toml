@@ -1,0 +1,15 @@
+[package]
+name = "sedrix-bindings"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+readme = "README.md"
+
+[lib]
+# Native module is imported as `sedrix._sedrix`
+name = "_sedrix"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = "0.30.1"
+sedrix-core = { path = "../sedrix-core" }

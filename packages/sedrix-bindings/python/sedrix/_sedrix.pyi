@@ -1,0 +1,3 @@
+def add(left: int, right: int) -> int:
+    """Add two unsigned 64-bit integers. Raises OverflowError on overflow."""
+    ...

@@ -1,0 +1,19 @@
+version = 1
+revision = 3
+requires-python = ">=3.11"
+
+[manifest]
+members = [
+    "sedrix",
+    "sedrix-rust",
+]
+
+[[package]]
+name = "sedrix"
+version = "0.1.0"
+source = { editable = "packages/sedrix-bindings" }
+
+[[package]]
+name = "sedrix-rust"
+version = "0.1.0"
+source = { virtual = "." }
