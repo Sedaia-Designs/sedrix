@@ -7,6 +7,10 @@
       <sourceFolder url="file://$MODULE_DIR$/packages/sedrix-core/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/packages/sedrix-project/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/packages/sedrix-cli/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/packages/sedrix-core/tests" isTestSource="true" />
+      <excludeFolder url="file://$MODULE_DIR$/.venv" />
+      <excludeFolder url="file://$MODULE_DIR$/playground/sacr/.venv" />
       <excludeFolder url="file://$MODULE_DIR$/target" />
     </content>
     <orderEntry type="inheritedJdk" />
