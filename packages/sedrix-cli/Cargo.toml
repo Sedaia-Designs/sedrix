@@ -1,0 +1,10 @@
+[package]
+name = "sedrix-cli"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+readme = "../../README.md" # Points to the root Readme
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+sedrix-core = { path = "../sedrix-core" }
