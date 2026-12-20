@@ -22,3 +22,6 @@ build/
 .idea/workspace.xml
 .idea/shelf/
 .DS_Store
+
+# Scratch and Playgrounds
+.scratchbook
