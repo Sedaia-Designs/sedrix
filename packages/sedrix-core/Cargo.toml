@@ -4,4 +4,10 @@ version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-only"
 
+[features]
+# Exposes shared test helpers (`sedrix_core::test`). Enable from other packages' dev-dependencies.
+testing = []
+
 [dependencies]
+toml = "1.2.3+spec-1.1.0"
+serde = "1.0.230"
