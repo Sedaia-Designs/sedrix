@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
+  <component name="AgentCommitMessageProject"><![CDATA[{
+  "mode": "CUSTOM",
+  "instruction": "\nAll commit messages **must** follow this schema:\n\n```\n[Type: module] Description\n```\n\n- **Type** (required): the kind of change, e.g. `Feat`, `Fix`, `Refactor`, `Docs`, `Test`, `Chore`.\n- **module** (optional): the part of the codebase affected. If the change is not specific to one module, omit it, along with the colon, and write `[Type] Description`.\n- **Description** (required): a short, imperative summary of the change (e.g. \"Add config parser\", not \"Added config parser\")."
+}]]></component>
   <component name="VcsDirectoryMappings">
     <mapping directory="" vcs="Git" />
   </component>
