@@ -16,6 +16,7 @@ fn main() -> ExitCode {
         }
     };
 
+    // TEST BLOCK, NOT FOR THE ACTUAL FINAL PROGRAM
     if let Some(name) = &project.name {
         println!("Name: {name}");
     }
@@ -24,5 +25,6 @@ fn main() -> ExitCode {
     }
     println!("Build Logic: {}", project.build_logic);
 
+    // Return the exit code.
     ExitCode::SUCCESS
 }
