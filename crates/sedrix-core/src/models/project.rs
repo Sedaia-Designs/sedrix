@@ -22,6 +22,8 @@ pub struct SedrixProject {
     pub version: Option<String>,
     /// Directory put on the Python path. Defaults to `build-logic`.
     pub build_logic: String,
+    /// Whether Sedrix is UV bound or independent
+    pub project_type: ProjectType,
 
     // Nested Tables
     /// `[plugins]` table.
@@ -39,6 +41,7 @@ impl Default for SedrixProject {
             description: None,
             version: None,
             build_logic: "build-logic".into(),
+            project_type: ProjectType::SEDRIX,
 
             plugins: Plugins::default(),
             cache: Cache::default(),
@@ -87,6 +90,34 @@ impl Default for Daemon {
         Self {
             enabled: true,
             idle_timeout: 180,
+        }
+    }
+}
+
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ProjectType {
+    UV,
+    SEDRIX
+}
+
+impl ProjectType {
+    /// The settings file that defines a project of this type
+    pub fn settings_file(&self) -> &'static str {
+        match self {
+            ProjectType::UV => "pyproject.toml",
+            ProjectType::SEDRIX => "settings.sedrix.toml",
+        }
+    }
+    /// Detects the type by checking which settings file exists in `dir`.
+    pub fn detect(dir: &std::path::Path) -> Option<ProjectType> {
+        if dir.join(ProjectType::SEDRIX.settings_file()).exists() {
+            Some(ProjectType::SEDRIX)
+        } else if dir.join(ProjectType::UV.settings_file()).exists() {
+            Some(ProjectType::UV)
+        } else {
+            None
         }
     }
 }
