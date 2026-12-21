@@ -5,7 +5,7 @@ use pyo3::prelude::*;
 mod _sedrix {
     use pyo3::exceptions::PyValueError;
     use pyo3::prelude::*;
-    use sedrix_core::file::sedrix_toml;
+    use sedrix_core::file::read;
     use sedrix_core::models::project as core;
 
     /// `[plugins]` table.
@@ -82,7 +82,7 @@ mod _sedrix {
         /// Parse the text of a `settings.sedrix.toml`.
         #[staticmethod]
         fn from_toml(contents: &str) -> PyResult<Self> {
-            sedrix_toml::parse(contents)
+            read::parse(contents)
                 .map(Self)
                 .map_err(|e| PyValueError::new_err(e.to_string()))
         }

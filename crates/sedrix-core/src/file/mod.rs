@@ -1,1 +1,4 @@
-pub mod sedrix_toml;
+//! File reading and parsing.
+
+pub mod read;
+
