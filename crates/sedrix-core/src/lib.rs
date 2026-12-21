@@ -1,6 +1,7 @@
 #[cfg(feature = "testing")]
 pub mod test;
 
+pub mod models;
 
 use std::fs::File;
 use std::io::Read;
