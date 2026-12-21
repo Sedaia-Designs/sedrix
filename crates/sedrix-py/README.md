@@ -1,5 +1,13 @@
-# sedrix (Python bindings)
+# sedrix-py
 
-PyO3/maturin bindings for `sedrix-core`. Imported as `sedrix`; the native module is `sedrix._sedrix`.
+The Python bindings for Sedrix, built with PyO3 and maturin. This crate is the native half of the `sedrix` Python package: it wraps [`sedrix-core`](../sedrix-core) and is imported from Python as `sedrix._sedrix`.
 
-Develop with `uv run maturin develop` from this directory.
+The Python source lives in `python/sedrix`, including type stubs (`_sedrix.pyi`).
+
+## Development
+
+Build and install into the active environment from this directory:
+
+```sh
+uv run maturin develop
+```
