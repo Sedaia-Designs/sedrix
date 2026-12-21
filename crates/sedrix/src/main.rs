@@ -6,6 +6,5 @@ use sedrix_core::file::read::file_to_string;
 // instead they're defined in a struct (see `Args`), then loaded in below.
 fn main() {
     let args = Args::parse();
-
     println!("{}", file_to_string(&args.project));
 }
