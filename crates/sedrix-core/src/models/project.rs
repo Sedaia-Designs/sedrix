@@ -41,7 +41,7 @@ impl Default for SedrixProject {
             description: None,
             version: None,
             build_logic: "build-logic".into(),
-            project_type: ProjectType::SEDRIX,
+            project_type: ProjectType::Sedrix,
 
             plugins: Plugins::default(),
             cache: Cache::default(),
@@ -94,29 +94,108 @@ impl Default for Daemon {
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ProjectType {
-    UV,
-    SEDRIX,
+    Uv,
+    Sedrix,
 }
-
 impl ProjectType {
+    /// Every project type in detection precedence order (first match wins).
+    pub const ALL: [ProjectType; 2] = [ProjectType::Sedrix, ProjectType::Uv];
+
     /// The settings file that defines a project of this type
-    pub fn settings_file(&self) -> &'static str {
+    pub fn settings_file(self) -> &'static str {
         match self {
-            ProjectType::UV => "pyproject.toml",
-            ProjectType::SEDRIX => "settings.sedrix.toml",
+            ProjectType::Sedrix => "settings.sedrix.toml",
+            ProjectType::Uv => "pyproject.toml",
         }
     }
+
     /// Detects the type by checking which settings file exists in `dir`.
     pub fn detect(dir: &std::path::Path) -> Option<ProjectType> {
-        if dir.join(ProjectType::SEDRIX.settings_file()).exists() {
-            Some(ProjectType::SEDRIX)
-        } else if dir.join(ProjectType::UV.settings_file()).exists() {
-            Some(ProjectType::UV)
-        } else {
+        Self::ALL
+            .into_iter()
+            .find(|t| dir.join(t.settings_file()).exists())
+    }
+
+    /// Identifies the type from a settings file's name, or `None` if it isn't one.
+    pub fn from_file_name(file: &std::path::Path) -> Option<ProjectType> {
+        let name = file.file_name()?;
+        Self::ALL.into_iter().find(|t| name == t.settings_file())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use std::path::Path;
+
+    /// Creates a fresh, unique temp directory for one test.
+    fn temp_dir(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("sedrix_{name}_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn settings_file_names_are_correct() {
+        assert_eq!(ProjectType::Sedrix.settings_file(), "settings.sedrix.toml");
+        assert_eq!(ProjectType::Uv.settings_file(), "pyproject.toml");
+    }
+
+    #[test]
+    fn from_file_name_recognises_settings_files() {
+        assert_eq!(
+            ProjectType::from_file_name(Path::new("a/b/settings.sedrix.toml")),
+            Some(ProjectType::Sedrix)
+        );
+        assert_eq!(
+            ProjectType::from_file_name(Path::new("pyproject.toml")),
+            Some(ProjectType::Uv)
+        );
+    }
+
+    #[test]
+    fn from_file_name_rejects_other_files() {
+        assert_eq!(ProjectType::from_file_name(Path::new("Cargo.toml")), None);
+        assert_eq!(
+            ProjectType::from_file_name(Path::new("pyproject.toml.bak")),
             None
-        }
+        );
+        assert_eq!(ProjectType::from_file_name(Path::new("")), None);
+    }
+
+    #[test]
+    fn detect_finds_each_type() {
+        let sedrix = temp_dir("detect_sedrix");
+        fs::write(sedrix.join("settings.sedrix.toml"), "").unwrap();
+        assert_eq!(ProjectType::detect(&sedrix), Some(ProjectType::Sedrix));
+
+        let uv = temp_dir("detect_uv");
+        fs::write(uv.join("pyproject.toml"), "").unwrap();
+        assert_eq!(ProjectType::detect(&uv), Some(ProjectType::Uv));
+
+        let _ = fs::remove_dir_all(sedrix);
+        let _ = fs::remove_dir_all(uv);
+    }
+
+    #[test]
+    fn detect_prefers_sedrix_when_both_exist() {
+        let dir = temp_dir("detect_both");
+        fs::write(dir.join("settings.sedrix.toml"), "").unwrap();
+        fs::write(dir.join("pyproject.toml"), "").unwrap();
+        assert_eq!(ProjectType::detect(&dir), Some(ProjectType::Sedrix));
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn detect_ignores_backup_files() {
+        let dir = temp_dir("detect_bak");
+        fs::write(dir.join("pyproject.toml.bak"), "").unwrap();
+        assert_eq!(ProjectType::detect(&dir), None);
+        let _ = fs::remove_dir_all(dir);
     }
 }
