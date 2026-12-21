@@ -82,7 +82,7 @@ mod _sedrix {
         /// Parse the text of a `settings.sedrix.toml`.
         #[staticmethod]
         fn from_toml(contents: &str) -> PyResult<Self> {
-            read::parse(contents)
+            read::parse_settings(contents)
                 .map(Self)
                 .map_err(|e| PyValueError::new_err(e.to_string()))
         }

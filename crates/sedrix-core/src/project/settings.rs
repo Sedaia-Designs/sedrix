@@ -1,7 +1,7 @@
 // Parses the settings.sedrix.toml
 
 use std::path::*;
-use crate::file::read::{file_to_string, parse};
+use crate::file::read::{file_to_string, parse_settings};
 use crate::models::project::SedrixProject;
 
 pub fn load_project(project_path: String) -> SedrixProject {
@@ -10,5 +10,5 @@ pub fn load_project(project_path: String) -> SedrixProject {
     let path = PathBuf::from(&project_path);
 
     let contents = file_to_string(&path);
-    parse(&contents).expect("Failed to parse settings")
+    parse_settings(&contents).expect("Failed to parse settings")
 }
