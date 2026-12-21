@@ -1,19 +1,16 @@
 //! Reading `settings.sedrix.toml`.
 
 use crate::models::project::SedrixProject;
-use std::fs::File;
-use std::io::Read;
-use std::path::PathBuf;
+use std::io;
+use std::path::Path;
 
 /// Reads the file at `file_path` into a string.
-pub fn file_to_string(file_path: &PathBuf) -> String {
-    let mut file = File::open(file_path).expect("Failed to open file");
-    let mut contents: String = String::new();
-
-    file.read_to_string(&mut contents)
-        .expect("Failed to read file");
-
-    return contents
+///
+/// # Errors
+///
+/// Returns an [`std::io::Error`] if the file cannot be opened or read.
+pub fn file_to_string(file_path: &Path) -> io::Result<String> {
+    std::fs::read_to_string(file_path)
 }
 
 /// Parses a TOML string into a [`SedrixProject`].
@@ -36,5 +33,7 @@ pub fn parse_settings(contents: &str) -> Result<SedrixProject, toml::de::Error> 
 /// This function is currently a stub and will always panic because it calls
 /// `todo!()`.
 pub fn parse_settings_uv(_contents: &str) -> () {
-    todo!("Write a parser for UV pyproject.toml, that returns the [SedrixProject] from the embedded version used in pyproject.toml. Until then this is an empty stub")
+    todo!(
+        "Write a parser for UV pyproject.toml, that returns the [SedrixProject] from the embedded version used in pyproject.toml. Until then this is an empty stub"
+    )
 }

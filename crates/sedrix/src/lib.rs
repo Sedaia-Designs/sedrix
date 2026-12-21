@@ -6,6 +6,6 @@ use std::path::PathBuf;
 #[command(version, about = "Read a Sedrix project file", long_about = None)]
 pub struct Args {
     /// Path to the project file to read
-    #[arg(short, long)]
-    pub project: PathBuf,
+    #[arg(short, long, value_name("FILE"))]
+    pub project: Option<PathBuf>,
 }
