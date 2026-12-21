@@ -1,16 +1,17 @@
 #[cfg(feature = "testing")]
 pub mod test;
 
-use std::fs::read_to_string;
-use std::io;
-use std::path::Path;
 
-/// Adds two numbers, returning `None` if the result would overflow `u64`.
-pub fn add(left: u64, right: u64) -> Option<u64> {
-    left.checked_add(right)
-}
+use std::fs::File;
+use std::io::Read;
+use std::path::{Path, PathBuf};
 
 /// Reads the file at `project_path` into a string.
-pub fn read_file(project_path: impl AsRef<Path>) -> io::Result<String> {
-    read_to_string(project_path)
+pub fn read_file(file_path: &PathBuf) -> String {
+    let mut file = File::open(file_path).expect("Failed to open file");
+    let mut contents: String = String::new();
+    file.read_to_string(&mut contents)
+        .expect("Failed to read file");
+
+    return contents
 }
