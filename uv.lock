@@ -11,7 +11,7 @@ members = [
 [[package]]
 name = "sedrix"
 version = "0.1.0"
-source = { editable = "packages/sedrix-bindings" }
+source = { editable = "crates/sedrix-py" }
 
 [[package]]
 name = "sedrix-rust"

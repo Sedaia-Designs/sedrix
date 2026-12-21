@@ -1,5 +1,5 @@
 use clap::Parser;
-use sedrix_cli::Args;
+use sedrix::Args;
 use sedrix_core::read_file;
 use std::process::ExitCode;
 

@@ -2,13 +2,13 @@
 <module type="EMPTY_MODULE" version="4">
   <component name="NewModuleRootManager">
     <content url="file://$MODULE_DIR$">
-      <sourceFolder url="file://$MODULE_DIR$/packages/sedrix-bindings/src" isTestSource="false" />
-      <sourceFolder url="file://$MODULE_DIR$/packages/sedrix-cli/src" isTestSource="false" />
-      <sourceFolder url="file://$MODULE_DIR$/packages/sedrix-core/src" isTestSource="false" />
-      <sourceFolder url="file://$MODULE_DIR$/packages/sedrix-project/src" isTestSource="false" />
-      <sourceFolder url="file://$MODULE_DIR$/src" isTestSource="false" />
-      <sourceFolder url="file://$MODULE_DIR$/packages/sedrix-cli/tests" isTestSource="true" />
-      <sourceFolder url="file://$MODULE_DIR$/packages/sedrix-core/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/sedrix-py/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/sedrix/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/sedrix-core/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/sedrix-project/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/sedrix/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/sedrix-core/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/sedrix-file/src" isTestSource="false" />
       <excludeFolder url="file://$MODULE_DIR$/.venv" />
       <excludeFolder url="file://$MODULE_DIR$/playground/sacr/.venv" />
       <excludeFolder url="file://$MODULE_DIR$/target" />

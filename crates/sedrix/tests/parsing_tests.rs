@@ -1,5 +1,5 @@
 use clap::Parser;
-use sedrix_cli::Args;
+use sedrix::Args;
 use sedrix_core::test::fixture_path;
 use std::fs;
 
@@ -8,7 +8,7 @@ fn parses_project_path_and_reads_file() {
     let path = fixture_path("file_read_test.txt");
     let path_str = path.to_str().expect("fixture path is valid UTF-8");
 
-    let args = Args::try_parse_from(["sedrix-cli", "--project", path_str]).unwrap();
+    let args = Args::try_parse_from(["sedrix", "--project", path_str]).unwrap();
     assert_eq!(args.project, path);
 
     let contents = fs::read_to_string(&args.project).unwrap();
@@ -20,17 +20,17 @@ fn accepts_short_flag() {
     let path = fixture_path("file_read_test.txt");
     let path_str = path.to_str().expect("fixture path is valid UTF-8");
 
-    let args = Args::try_parse_from(["sedrix-cli", "-p", path_str]).unwrap();
+    let args = Args::try_parse_from(["sedrix", "-p", path_str]).unwrap();
     assert_eq!(args.project, path);
 }
 
 #[test]
 fn rejects_missing_project() {
-    assert!(Args::try_parse_from(["sedrix-cli"]).is_err());
+    assert!(Args::try_parse_from(["sedrix"]).is_err());
 }
 
 #[test]
 fn nonexistent_file_fails_to_read() {
-    let args = Args::try_parse_from(["sedrix-cli", "--project", "does_not_exist.txt"]).unwrap();
+    let args = Args::try_parse_from(["sedrix", "--project", "does_not_exist.txt"]).unwrap();
     assert!(fs::read_to_string(&args.project).is_err());
 }

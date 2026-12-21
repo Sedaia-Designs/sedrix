@@ -29,7 +29,7 @@ sedrix CLI (Rust)
 - Fits a long-lived daemon naturally.
 - Cost: protocol overhead per call. Mitigated by batching registration and graph data.
 
-The `sedrix-bindings` crate (PyO3/maturin) remains the native half of the `sedrix` Python package, sharing core types and hashing with the engine.
+The `sedrix-py` crate (PyO3/maturin) remains the native half of the `sedrix` Python package, sharing core types and hashing with the engine.
 
 ## Lifecycle
 
@@ -123,17 +123,17 @@ Ordered from simplest to most structured:
 ## Workspace Layout
 
 ```
-packages/
+crates/
+  sedrix/            `sedrix` binary (clap)
   sedrix-core/       engine: project model, task graph, scheduler, cache, uv driver, protocol
-  sedrix-cli/        `sedrix` binary (clap)
-  sedrix-bindings/   PyO3 native module; ships inside the `sedrix` Python package
+  sedrix-py/         PyO3 native module; ships inside the `sedrix` Python package
 plugins/
   uv/  python/  blender/    built-in plugins
 docs/
   ARCHITECTURE.md
 ```
 
-The public Python API (`Project`, `Task`, `Property`, DSL helpers) lives in the `sedrix` Python package under `packages/sedrix-bindings/python/sedrix`.
+The public Python API (`Project`, `Task`, `Property`, DSL helpers) lives in the `sedrix` Python package under `crates/sedrix-py/python/sedrix`.
 
 ## Phases
 

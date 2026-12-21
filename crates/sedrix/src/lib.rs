@@ -1,7 +1,7 @@
 use clap::Parser;
 use std::path::PathBuf;
 
-/// Command-line arguments for `sedrix-cli`.
+/// Command-line arguments for `sedrix`.
 #[derive(Parser, Debug)]
 #[command(version, about = "Read a Sedrix project file", long_about = None)]
 pub struct Args {

@@ -8,4 +8,4 @@ Currently in extreme pre-development, I am still experimenting with exactly how 
 
 This branch is a rust testing ground, where I can experiment and test using a rust based CLI tool that integrates with UV.
 
-The core application is split in 2 packages, a CLI and Core package, with a plugins directory for built-in plugins that are natively supported for the platform, namely a Blender plugin that provides integration for Blender Extensions, themes, or addons.
+The core application is split into a root CLI package and a core crate, with a plugins directory for built-in plugins that are natively supported for the platform, namely a Blender plugin that provides integration for Blender Extensions, themes, or addons.

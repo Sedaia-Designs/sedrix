@@ -1,7 +1,8 @@
 [workspace]
 resolver = "3"
 members = [
-    "packages/sedrix-cli",
-    "packages/sedrix-core",
-    "packages/sedrix-bindings"
+    "crates/sedrix",
+    "crates/sedrix-core",
+    "crates/sedrix-file",
+    "crates/sedrix-py",
 ]
