@@ -249,15 +249,10 @@ dependencies = [
 name = "sedrix-core"
 version = "0.1.0"
 dependencies = [
- "sedrix-file",
  "serde",
  "toml",
  "toml_edit",
 ]
-
-[[package]]
-name = "sedrix-file"
-version = "0.1.0"
 
 [[package]]
 name = "sedrix-py"

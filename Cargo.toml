@@ -3,6 +3,5 @@ resolver = "3"
 members = [
     "crates/sedrix",
     "crates/sedrix-core",
-    "crates/sedrix-file",
     "crates/sedrix-py",
 ]

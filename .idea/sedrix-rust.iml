@@ -8,7 +8,6 @@
       <sourceFolder url="file://$MODULE_DIR$/crates/sedrix-project/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/crates/sedrix/tests" isTestSource="true" />
       <sourceFolder url="file://$MODULE_DIR$/crates/sedrix-core/tests" isTestSource="true" />
-      <sourceFolder url="file://$MODULE_DIR$/crates/sedrix-file/src" isTestSource="false" />
       <excludeFolder url="file://$MODULE_DIR$/.venv" />
       <excludeFolder url="file://$MODULE_DIR$/playground/sacr/.venv" />
       <excludeFolder url="file://$MODULE_DIR$/target" />
