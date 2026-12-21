@@ -11,3 +11,9 @@ dev = [
     "pdoc>=16.0.0",
     "pyright",
 ]
+
+[sedrix]
+build_script = "build.sedrix.pyb"
+
+[sedrix.plugins]
+blender = "0.0.0"

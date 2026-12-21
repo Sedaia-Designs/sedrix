@@ -1,0 +1,17 @@
+# In a Pyproject, the following file is defined under tools.sedrix
+
+name = "example-project"
+description = "An example Sedrix project"
+version = "0.3.0"                    # wrapper pin; optional
+build-logic = "build-logic"          # dir put on the Python path; default shown
+
+[plugins]
+index = ["https://pypi.org/simple"]  # where plugins resolve from; default: uv's own config
+
+[cache]
+enabled = true
+dir = ".sedrix/cache"
+
+[daemon]
+enabled = true
+idle-timeout = 180                   # minutes

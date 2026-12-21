@@ -11,7 +11,7 @@ use serde::Deserialize;
 /// central pyproject.toml integration.
 ///
 /// Every field is optional in the file; missing keys fall back to [`Default`].
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "kebab-case", default)]
 pub struct SedrixProject {
     /// Project name, if set.
@@ -48,7 +48,7 @@ impl Default for SedrixProject {
 }
 
 /// `[plugins]` table: where Sedrix plugins are resolved from.
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "kebab-case", default)]
 pub struct Plugins {
     /// Plugin index URLs. Empty means use uv's own configuration.
@@ -56,7 +56,7 @@ pub struct Plugins {
 }
 
 /// `[cache]` table: Sedrix's build cache settings.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "kebab-case", default)]
 pub struct Cache {
     /// Whether caching is enabled. Defaults to `true`.
@@ -74,7 +74,7 @@ impl Default for Cache {
 }
 
 /// `[daemon]` table: settings for the long-running Sedrix daemon.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "kebab-case", default)]
 pub struct Daemon {
     /// Whether the daemon is enabled. Defaults to `true`.
