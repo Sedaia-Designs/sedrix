@@ -15,8 +15,16 @@ pub fn load_project(project_path: Option<PathBuf>) -> Result<SedrixProject, Load
         Some(path) => path,
         None => std::env::current_dir()?,
     };
-    let kind = ProjectType::detect(&dir).ok_or_else(|| LoadError::NoSettingsFile(dir.clone()))?;
-    settings::load_project(&dir.join(kind.settings_file()))
+
+    if dir.is_file() {
+        ProjectType::from_file_name(&*dir)
+            .ok_or_else(|| LoadError::UnsupportedFile(dir.clone()))?;
+        settings::load_project(&dir)
+    } else {
+        let kind =
+            ProjectType::detect(&dir).ok_or_else(|| LoadError::NoSettingsFile(dir.clone()))?;
+        settings::load_project(&dir.join(kind.settings_file()))
+    }
 }
 
 #[cfg(test)]

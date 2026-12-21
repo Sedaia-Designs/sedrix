@@ -13,6 +13,8 @@ pub enum LoadError {
     Parse(toml::de::Error),
     /// Neither `settings.sedrix.toml` nor `pyproject.toml` exists in this directory.
     NoSettingsFile(PathBuf),
+    /// Unsupported Settings file provided to system
+    UnsupportedFile(PathBuf),
 }
 
 impl fmt::Display for LoadError {
@@ -22,6 +24,9 @@ impl fmt::Display for LoadError {
             LoadError::Parse(e) => write!(f, "invalid settings file: {e}"),
             LoadError::NoSettingsFile(dir) => {
                 write!(f, "no settings file found in {}", dir.display())
+            }
+            LoadError::UnsupportedFile(dir) => {
+                write!(f, "{} is an unsupported settings file", dir.display())
             }
         }
     }
@@ -33,6 +38,7 @@ impl std::error::Error for LoadError {
             LoadError::Io(e) => Some(e),
             LoadError::Parse(e) => Some(e),
             LoadError::NoSettingsFile(_) => None,
+            LoadError::UnsupportedFile(_) => None,
         }
     }
 }
