@@ -94,12 +94,11 @@ impl Default for Daemon {
     }
 }
 
-
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ProjectType {
     UV,
-    SEDRIX
+    SEDRIX,
 }
 
 impl ProjectType {
