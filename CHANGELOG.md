@@ -15,13 +15,13 @@ builds yet and is not a replacement for 0.2.0.
 - A Rust `sedrix` command that loads a project and prints its name and version, when set, and
   its build logic directory. It reads the current directory, or the directory or settings file
   given with `--project` (`-p`).
-- A `settings.sedrix.toml` settings file with `name`, `description`, `version` (the pinned
-  Sedrix wrapper version), `build-logic` and `project-type` keys, and `[plugins]`, `[cache]` and
+- A `settings.sedrix.toml` settings file with `name`, `description`, `version` (the
+  package version), `build-logic` and `project-type` keys, and `[plugins]`, `[cache]` and
   `[daemon]` tables. Every key is optional. The build logic, plugin, cache and daemon settings
   are read but have no effect yet.
 - Project detection: `settings.sedrix.toml` is used first, then `pyproject.toml`. A
   `pyproject.toml` takes its settings from `[tool.sedrix]`, and a missing `name` or
-  `description` from `[project]`. The `[project]` version is not read as the Sedrix version.
+  `description` from `[project]`. The `[project]` version is not read yet.
 - Errors for a missing, unreadable, invalid or unsupported settings file.
 - Python bindings in the `sedrix` package: `SedrixProject`, with `from_toml` to parse the text
   of a settings file, and its `Plugins`, `Cache` and `Daemon` tables, with type stubs.

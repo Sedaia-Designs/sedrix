@@ -70,7 +70,7 @@ Design rules:
 | `include(":sub")`         | `[tool.uv.workspace].members`                  |
 | `pluginManagement`        | `[tool.sedrix.plugins]` (sources, versions)    |
 | build cache / daemon      | `[tool.sedrix.cache]`, `[tool.sedrix.daemon]`  |
-| Gradle wrapper version    | `[tool.sedrix].version`                        |
+| Gradle wrapper version    | the `sedrix` dependency, resolved by `uv`      |
 
 ## Plugin System
 

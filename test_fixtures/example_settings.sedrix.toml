@@ -2,7 +2,7 @@
 
 name = "example-project"
 description = "An example Sedrix project"
-version = "0.3.0"                    # wrapper pin; optional
+version = "0.3.0"                    # package version; optional
 build-logic = "build-logic"          # dir put on the Python path; default shown
 
 [plugins]
