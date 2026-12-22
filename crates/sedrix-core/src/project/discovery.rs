@@ -22,6 +22,10 @@ use std::path::{Path, PathBuf};
 /// - [`LoadError::Parse`] if the `pyproject.toml` of the project, or of any directory above
 ///   it, isn't valid.
 /// - [`LoadError::InvalidGlob`] if a workspace above the project has an invalid glob.
+/// - [`LoadError::SettingsInMember`] if the project is a workspace member with a
+///   `settings.sedrix.toml` or a `[tool.sedrix]` table.
+/// - [`LoadError::NestedWorkspace`] if the project, or the workspace it is in, is a member of
+///   a workspace but has its own `[tool.uv.workspace]` table.
 pub fn discover_project_root(active_dir: Option<&Path>) -> Result<Option<PathBuf>, LoadError> {
     let start = match active_dir {
         // Membership compares paths, so `..` and symlinks have to be resolved first.
@@ -38,8 +42,42 @@ pub fn discover_project_root(active_dir: Option<&Path>) -> Result<Option<PathBuf
     // Report an invalid project here, instead of loading a workspace above it.
     read_pyproject(project)?;
 
-    let root = find_workspace_root(project)?.unwrap_or(project);
+    let Some(root) = find_workspace_root(project)? else {
+        return Ok(Some(project.to_path_buf()));
+    };
+    check_member(project, root)?;
+    // The root can be a member too, of a workspace that doesn't list `project` itself.
+    if let Some(outer) = find_workspace_root(root)? {
+        check_member(root, outer)?;
+    }
     Ok(Some(root.to_path_buf()))
+}
+
+/// Checks that `member` has none of the settings that only its workspace's `root` may have.
+fn check_member(member: &Path, root: &Path) -> Result<(), LoadError> {
+    let pyproject = read_pyproject(member)?;
+    if let Some((path, uv)) = &pyproject
+        && uv.workspace().is_some()
+    {
+        return Err(LoadError::NestedWorkspace {
+            path: path.clone(),
+            root: root.to_path_buf(),
+        });
+    }
+
+    let settings = member.join(ProjectType::Sedrix.settings_file());
+    let path = if settings.is_file() {
+        settings
+    } else {
+        match pyproject {
+            Some((path, uv)) if uv.sedrix().is_some() => path,
+            _ => return Ok(()),
+        }
+    };
+    Err(LoadError::SettingsInMember {
+        path,
+        root: root.to_path_buf(),
+    })
 }
 
 /// Finds the highest directory above `project` whose uv workspace includes it.

@@ -23,6 +23,7 @@ impl UvProject {
         self.tool.uv.as_ref()?.workspace.as_ref()
     }
 
+    /// The `[tool.sedrix]` table, or `None` if there isn't one.
     pub fn sedrix(&self) -> Option<&SedrixProject> {
         self.tool.sedrix.as_ref()
     }

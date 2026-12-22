@@ -32,6 +32,20 @@ pub enum LoadError {
         /// The underlying error.
         source: glob::PatternError,
     },
+    /// A workspace member has Sedrix settings, which only the root may have.
+    SettingsInMember {
+        /// The member's `settings.sedrix.toml`, or its `pyproject.toml` with `[tool.sedrix]`.
+        path: PathBuf,
+        /// The root directory of the workspace.
+        root: PathBuf,
+    },
+    /// A workspace member has a `[tool.uv.workspace]` table of its own.
+    NestedWorkspace {
+        /// The member's `pyproject.toml`.
+        path: PathBuf,
+        /// The root directory of the outer workspace.
+        root: PathBuf,
+    },
     /// Neither `settings.sedrix.toml` nor `pyproject.toml` exists in this directory.
     NoSettingsFile(PathBuf),
     /// The given file is not named `settings.sedrix.toml` or `pyproject.toml`.
@@ -55,6 +69,18 @@ impl fmt::Display for LoadError {
                     path.display()
                 )
             }
+            LoadError::SettingsInMember { path, root } => write!(
+                f,
+                "{} has Sedrix settings, but only the workspace root may have them: {}",
+                path.display(),
+                root.display()
+            ),
+            LoadError::NestedWorkspace { path, root } => write!(
+                f,
+                "{} has a [tool.uv.workspace] table, but is already in the workspace at {}",
+                path.display(),
+                root.display()
+            ),
             LoadError::NoSettingsFile(dir) => {
                 write!(f, "no settings file found in {}", dir.display())
             }
@@ -72,6 +98,8 @@ impl std::error::Error for LoadError {
             LoadError::Io { source, .. } => Some(source),
             LoadError::Parse { source, .. } => Some(source),
             LoadError::InvalidGlob { source, .. } => Some(source),
+            LoadError::SettingsInMember { .. } => None,
+            LoadError::NestedWorkspace { .. } => None,
             LoadError::NoSettingsFile(_) => None,
             LoadError::UnsupportedFile(_) => None,
         }

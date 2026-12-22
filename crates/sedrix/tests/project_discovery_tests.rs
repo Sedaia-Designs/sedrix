@@ -72,3 +72,20 @@ fn loads_a_plain_project_from_a_subdirectory() {
     assert_loaded(&run_sedrix(&build.app(), &[]), "app");
     assert_loaded(&run_sedrix(&src, &[]), "app");
 }
+
+#[test]
+fn sedrix_settings_in_a_member_fail_and_name_both_paths() {
+    let build = TempBuild::new("bad_member", WORKSPACE, "[tool.sedrix]");
+    let output = run_sedrix(&build.app(), &[]);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+
+    // The binary sees the resolved path if the temp directory is behind a symlink.
+    let root = build.0.canonicalize().unwrap();
+    let config = root.join("packages/app/pyproject.toml");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains(&config.display().to_string()), "{stderr}");
+    assert!(
+        stderr.trim_end().ends_with(&root.display().to_string()),
+        "{stderr}"
+    );
+}

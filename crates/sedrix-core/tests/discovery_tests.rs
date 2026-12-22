@@ -191,6 +191,57 @@ fn discovery_picks_the_highest_workspace_listing_the_project() {
 }
 
 #[test]
+fn sedrix_settings_in_a_member_are_an_error() {
+    for (name, file, contents) in [
+        ("member_table", "pyproject.toml", "[tool.sedrix]"),
+        ("member_file", "settings.sedrix.toml", ""),
+    ] {
+        let tree = TempTree::new(name);
+        tree.file("pyproject.toml", "[tool.uv.workspace]\nmembers = [\"app\"]");
+        tree.file("app/pyproject.toml", "");
+        tree.file(&format!("app/{file}"), contents);
+        let start = tree.dir("app/src");
+
+        let err = discover_project_root(Some(&start)).unwrap_err();
+        let config = tree.0.join("app").join(file);
+        assert!(err.to_string().contains(&config.display().to_string()));
+        assert!(
+            matches!(err, LoadError::SettingsInMember { path, root } if path == config && root == tree.0)
+        );
+    }
+}
+
+#[test]
+fn sedrix_settings_are_allowed_outside_the_workspace() {
+    let tree = TempTree::new("excluded_settings");
+    tree.file(
+        "pyproject.toml",
+        "[tool.uv.workspace]\nmembers = [\"*\"]\nexclude = [\"app\"]",
+    );
+    tree.file("app/pyproject.toml", "[tool.sedrix]");
+
+    let found = discover_project_root(Some(&tree.0.join("app"))).unwrap();
+    assert_eq!(found, Some(tree.0.join("app")));
+}
+
+#[test]
+fn nested_workspaces_are_an_error() {
+    let tree = TempTree::new("nested");
+    tree.file("pyproject.toml", "[tool.uv.workspace]\nmembers = [\"a\"]");
+    tree.file("a/pyproject.toml", "[tool.uv.workspace]\nmembers = [\"b\"]");
+    tree.file("a/b/pyproject.toml", "");
+
+    // From the nested root, and from a member that only the nested root lists.
+    for start in ["a", "a/b"] {
+        let err = discover_project_root(Some(&tree.0.join(start))).unwrap_err();
+        let config = tree.0.join("a/pyproject.toml");
+        assert!(
+            matches!(err, LoadError::NestedWorkspace { path, root } if path == config && root == tree.0)
+        );
+    }
+}
+
+#[test]
 fn projects_below_a_standalone_root_are_their_own_root() {
     let tree = TempTree::new("standalone");
     tree.file("settings.sedrix.toml", "");
