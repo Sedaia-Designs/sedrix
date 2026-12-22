@@ -1,55 +1,6 @@
 use sedrix_core::error::LoadError;
-use sedrix_core::project::discovery::{discover_project_root, is_project_root};
+use sedrix_core::project::discovery::discover_project_root;
 use std::path::{Path, PathBuf};
-
-/// Runs `is_project_root` on a `pyproject.toml` with the given contents.
-fn check_pyproject(name: &str, contents: &str) -> Result<bool, LoadError> {
-    let dir = std::env::temp_dir().join(format!("sedrix_root_{name}_{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("pyproject.toml");
-    std::fs::write(&file, contents).unwrap();
-
-    let result = is_project_root(&file);
-    let _ = std::fs::remove_dir_all(dir);
-    result
-}
-
-#[test]
-fn sedrix_settings_file_is_a_root() {
-    assert!(is_project_root(Path::new("settings.sedrix.toml")).unwrap());
-}
-
-#[test]
-fn pyproject_with_workspace_is_a_root() {
-    assert!(check_pyproject("workspace", "[tool.uv.workspace]\nmembers = [\"a\"]").unwrap());
-}
-
-#[test]
-fn pyproject_with_sedrix_table_is_a_root() {
-    assert!(check_pyproject("sedrix", "[tool.sedrix]").unwrap());
-}
-
-#[test]
-fn plain_pyproject_is_not_a_root() {
-    assert!(!check_pyproject("plain", "[project]\nname = \"demo\"").unwrap());
-}
-
-#[test]
-fn other_files_are_not_roots() {
-    assert!(!is_project_root(Path::new("Cargo.toml")).unwrap());
-    assert!(!is_project_root(Path::new("..")).unwrap());
-}
-
-#[test]
-fn unreadable_or_invalid_pyproject_is_an_error() {
-    let missing = Path::new("does/not/exist/pyproject.toml");
-    let err = is_project_root(missing).unwrap_err();
-    assert!(err.to_string().contains(&missing.display().to_string()));
-    assert!(matches!(err, LoadError::Io { path, .. } if path == missing));
-
-    let err = check_pyproject("invalid", "not toml").unwrap_err();
-    assert!(matches!(err, LoadError::Parse { .. }));
-}
 
 /// A temporary directory tree, removed when dropped so failed tests clean up too.
 struct TempTree(PathBuf);
@@ -114,6 +65,169 @@ fn discovery_passes_over_workspace_members() {
 
     let found = discover_project_root(Some(&tree.0.join("packages/app"))).unwrap();
     assert_eq!(found, Some(tree.0.clone()));
+}
+
+/// Checks whether a project at `member` belongs to a workspace with these lists, written as TOML.
+fn is_member(name: &str, members: &str, exclude: &str, member: &str) -> bool {
+    let tree = TempTree::new(name);
+    tree.file(
+        "pyproject.toml",
+        &format!("[tool.uv.workspace]\nmembers = {members}\nexclude = {exclude}"),
+    );
+    tree.file(&format!("{member}/pyproject.toml"), "");
+
+    let project = tree.0.join(member);
+    let found = discover_project_root(Some(&project)).unwrap().unwrap();
+    assert!(found == tree.0 || found == project, "{found:?}");
+    found == tree.0
+}
+
+#[test]
+fn unlisted_projects_are_their_own_root() {
+    assert!(!is_member("unlisted", r#"["packages/*"]"#, "[]", "other"));
+    assert!(!is_member("no_members", "[]", "[]", "packages/app"));
+}
+
+#[test]
+fn excluded_projects_are_their_own_root() {
+    let exclude = r#"["packages/app"]"#;
+    assert!(!is_member(
+        "excluded",
+        r#"["packages/*"]"#,
+        exclude,
+        "packages/app"
+    ));
+    assert!(is_member(
+        "kept",
+        r#"["packages/*"]"#,
+        exclude,
+        "packages/other"
+    ));
+}
+
+/// These match what uv 0.11.7 does.
+#[test]
+fn workspace_globs_match_as_in_uv() {
+    // `*` stays within one level in `members`, but not in `exclude`.
+    assert!(!is_member(
+        "star",
+        r#"["packages/*"]"#,
+        "[]",
+        "packages/a/b"
+    ));
+    assert!(is_member(
+        "star_star",
+        r#"["packages/**"]"#,
+        "[]",
+        "packages/a/b"
+    ));
+    assert!(!is_member(
+        "ex_star",
+        r#"["**"]"#,
+        r#"["packages/*"]"#,
+        "packages/a/b"
+    ));
+    // Excluding a directory by name keeps the ones below it.
+    assert!(is_member(
+        "ex_name",
+        r#"["packages/**"]"#,
+        r#"["packages/a"]"#,
+        "packages/a/b"
+    ));
+
+    assert!(is_member(
+        "dot",
+        r#"["./packages/*"]"#,
+        "[]",
+        "packages/app"
+    ));
+    assert!(is_member(
+        "slash",
+        r#"["packages/app/"]"#,
+        "[]",
+        "packages/app"
+    ));
+    assert!(is_member(
+        "dot_dot",
+        r#"["x/../packages/*"]"#,
+        "[]",
+        "packages/app"
+    ));
+    assert!(is_member("hidden", r#"["*"]"#, "[]", ".hidden"));
+    assert!(!is_member(
+        "ex_dot",
+        r#"["packages/*"]"#,
+        r#"["./packages/app/"]"#,
+        "packages/app"
+    ));
+}
+
+#[test]
+fn invalid_workspace_globs_are_errors() {
+    for list in ["members", "exclude"] {
+        let tree = TempTree::new(&format!("glob_{list}"));
+        let contents = format!("[tool.uv.workspace]\n{list} = [\"pack[ages\"]");
+        tree.file("pyproject.toml", &contents);
+        tree.file("app/pyproject.toml", "");
+
+        let err = discover_project_root(Some(&tree.0.join("app"))).unwrap_err();
+        let config = tree.0.join("pyproject.toml");
+        assert!(err.to_string().contains(&config.display().to_string()));
+        assert!(
+            matches!(err, LoadError::InvalidGlob { path, glob, .. } if path == config && glob == "pack[ages")
+        );
+    }
+}
+
+#[test]
+fn discovery_picks_the_highest_workspace_listing_the_project() {
+    let tree = TempTree::new("highest");
+    tree.file("pyproject.toml", "[tool.uv.workspace]\nmembers = [\"a/b\"]");
+    tree.file("a/pyproject.toml", "[tool.uv.workspace]\nmembers = [\"b\"]");
+    tree.file("a/b/pyproject.toml", "");
+
+    let found = discover_project_root(Some(&tree.0.join("a/b"))).unwrap();
+    assert_eq!(found, Some(tree.0.clone()));
+}
+
+#[test]
+fn projects_below_a_standalone_root_are_their_own_root() {
+    let tree = TempTree::new("standalone");
+    tree.file("settings.sedrix.toml", "");
+    tree.file("inner/pyproject.toml", "");
+    let start = tree.dir("inner/src");
+
+    let found = discover_project_root(Some(&start)).unwrap();
+    assert_eq!(found, Some(tree.0.join("inner")));
+}
+
+#[test]
+fn discovery_reports_an_invalid_pyproject_above_the_project() {
+    let tree = TempTree::new("invalid_above");
+    tree.file("pyproject.toml", "not toml");
+    tree.file("inner/pyproject.toml", "[tool.sedrix]");
+
+    let err = discover_project_root(Some(&tree.0.join("inner"))).unwrap_err();
+    let invalid = tree.0.join("pyproject.toml");
+    assert!(matches!(err, LoadError::Parse { path, .. } if path == invalid));
+}
+
+#[test]
+fn discovery_resolves_parent_components() {
+    let tree = TempTree::new("dot_dot_start");
+    tree.file("pyproject.toml", "[tool.uv.workspace]\nmembers = [\"app\"]");
+    tree.file("app/pyproject.toml", "");
+    tree.dir("other");
+
+    let found = discover_project_root(Some(&tree.0.join("other/../app"))).unwrap();
+    assert_eq!(found, Some(tree.0.clone()));
+}
+
+#[test]
+fn discovery_reports_a_missing_starting_directory() {
+    let missing = Path::new("does/not/exist");
+    let err = discover_project_root(Some(missing)).unwrap_err();
+    assert!(matches!(err, LoadError::Io { path, .. } if path == missing));
 }
 
 #[test]

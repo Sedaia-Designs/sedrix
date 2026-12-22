@@ -11,3 +11,4 @@ testing = []
 [dependencies]
 toml = "1.2.3+spec-1.1.0"
 serde = { version = "1.0.230", features = ["derive"] }
+glob = "0.3.3"

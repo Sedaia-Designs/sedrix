@@ -23,6 +23,15 @@ pub enum LoadError {
         /// The underlying error, including the line and column if known.
         source: toml::de::Error,
     },
+    /// An entry in `[tool.uv.workspace]` was not a valid glob.
+    InvalidGlob {
+        /// The `pyproject.toml` containing the entry.
+        path: PathBuf,
+        /// The entry, as written.
+        glob: String,
+        /// The underlying error.
+        source: glob::PatternError,
+    },
     /// Neither `settings.sedrix.toml` nor `pyproject.toml` exists in this directory.
     NoSettingsFile(PathBuf),
     /// The given file is not named `settings.sedrix.toml` or `pyproject.toml`.
@@ -38,6 +47,13 @@ impl fmt::Display for LoadError {
             }
             LoadError::Parse { path, source } => {
                 write!(f, "invalid settings in {}: {source}", path.display())
+            }
+            LoadError::InvalidGlob { path, glob, source } => {
+                write!(
+                    f,
+                    "invalid workspace glob `{glob}` in {}: {source}",
+                    path.display()
+                )
             }
             LoadError::NoSettingsFile(dir) => {
                 write!(f, "no settings file found in {}", dir.display())
@@ -55,6 +71,7 @@ impl std::error::Error for LoadError {
             LoadError::CurrentDir(e) => Some(e),
             LoadError::Io { source, .. } => Some(source),
             LoadError::Parse { source, .. } => Some(source),
+            LoadError::InvalidGlob { source, .. } => Some(source),
             LoadError::NoSettingsFile(_) => None,
             LoadError::UnsupportedFile(_) => None,
         }

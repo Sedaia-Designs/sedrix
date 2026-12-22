@@ -13,6 +13,7 @@ use toml::{Table, Value};
 pub mod discovery;
 pub mod settings;
 pub mod warning;
+mod workspace;
 
 /// A project's settings, along with any problems that didn't stop them loading.
 #[derive(Debug, Clone)]
@@ -32,8 +33,8 @@ pub struct LoadedProject {
 ///
 /// # Errors
 ///
-/// Returns [`LoadError::CurrentDir`] if `path` is `None` and the current directory can't be
-/// found, [`LoadError::Io`] if a file can't be read, [`LoadError::Parse`] if it isn't valid,
+/// If `path` is `None`, returns any error from [`discover_project_root`]. Otherwise returns
+/// [`LoadError::Io`] if a file can't be read, [`LoadError::Parse`] if it isn't valid,
 /// [`LoadError::NoSettingsFile`] if the directory has no settings file and
 /// [`LoadError::UnsupportedFile`] if the given file isn't a settings file.
 pub fn load_project(path: Option<PathBuf>) -> Result<LoadedProject, LoadError> {
