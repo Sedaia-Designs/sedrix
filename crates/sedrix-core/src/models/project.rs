@@ -100,6 +100,7 @@ pub enum ProjectType {
     Uv,
     Sedrix,
 }
+
 impl ProjectType {
     /// Every project type in detection precedence order (first match wins).
     pub const ALL: [ProjectType; 2] = [ProjectType::Sedrix, ProjectType::Uv];
@@ -124,4 +125,36 @@ impl ProjectType {
         let name = file.file_name()?;
         Self::ALL.into_iter().find(|t| name == t.settings_file())
     }
+}
+
+/// The parts of a `uv` `pyproject.toml` that Sedrix reads.
+///
+/// Tables and keys not listed here are ignored.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct UvProject {
+    /// `[project]` table.
+    pub project: UvMetadata,
+    /// `[tool]` table.
+    pub tool: UvTool,
+}
+
+/// `[project]` table: the standard Python project metadata (PEP 621).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct UvMetadata {
+    /// Project name, if set.
+    pub name: Option<String>,
+    /// Short project description, if set.
+    pub description: Option<String>,
+    /// Version of the user's project (not the Sedrix version), if set.
+    pub version: Option<String>,
+}
+
+/// `[tool]` table, limited to the entries Sedrix cares about.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct UvTool {
+    /// `[tool.sedrix]` table: same keys as `settings.sedrix.toml`, if present.
+    pub sedrix: Option<SedrixProject>,
 }
