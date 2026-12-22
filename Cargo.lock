@@ -233,7 +233,7 @@ dependencies = [
 
 [[package]]
 name = "sedrix"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "clap",
  "sedrix-core",
@@ -241,7 +241,7 @@ dependencies = [
 
 [[package]]
 name = "sedrix-core"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "toml",
@@ -249,7 +249,7 @@ dependencies = [
 
 [[package]]
 name = "sedrix-py"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "pyo3",
  "sedrix-core",
