@@ -1,6 +1,6 @@
 //! Parses the text of a `settings.sedrix.toml` or `pyproject.toml`.
 
-use crate::models::project::SedrixProject;
+use crate::models::sedrix::SedrixProject;
 use crate::models::shared::ProjectType;
 use crate::models::uv::UvProject;
 use toml::de;

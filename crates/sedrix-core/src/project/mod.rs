@@ -2,7 +2,7 @@
 
 use crate::error::LoadError;
 use crate::file::read::file_to_string;
-use crate::models::project::SedrixProject;
+use crate::models::sedrix::SedrixProject;
 use crate::models::shared::{DiscoveredProjectType, ProjectType};
 use crate::project::discovery::discover_project_root;
 use crate::project::settings::parse_settings;

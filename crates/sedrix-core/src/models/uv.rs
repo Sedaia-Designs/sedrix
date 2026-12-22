@@ -1,6 +1,6 @@
 //! The parts of a uv project's `pyproject.toml` that Sedrix reads.
 
-use crate::models::project::SedrixProject;
+use crate::models::sedrix::SedrixProject;
 use crate::models::shared::{License, Readme};
 use serde::Deserialize;
 use std::collections::BTreeMap;

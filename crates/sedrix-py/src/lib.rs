@@ -6,7 +6,7 @@ mod _sedrix {
     use pyo3::exceptions::PyValueError;
     use pyo3::prelude::*;
     use sedrix_core::models::shared::{License, ProjectType, Readme};
-    use sedrix_core::models::{cache, daemon, plugins, project, python};
+    use sedrix_core::models::{cache, daemon, plugins, python, sedrix};
     use sedrix_core::project::settings;
     use std::collections::BTreeMap;
 
@@ -132,14 +132,14 @@ mod _sedrix {
 
     /// Root of `settings.sedrix.toml`.
     #[pyclass(frozen, name = "SedrixProject", module = "sedrix._sedrix")]
-    struct SedrixProject(project::SedrixProject);
+    struct SedrixProject(sedrix::SedrixProject);
 
     #[pymethods]
     impl SedrixProject {
         /// A project with every field at its default.
         #[new]
         fn new() -> Self {
-            Self(project::SedrixProject::default())
+            Self(sedrix::SedrixProject::default())
         }
 
         /// Parse the text of a `settings.sedrix.toml`.
