@@ -49,7 +49,7 @@ pub fn is_project_root(path: &Path) -> Result<bool, LoadError> {
         Some(ProjectType::Uv) => {
             let contents = file_to_string(path).map_err(LoadError::io(path))?;
             let uv: UvProject = toml::from_str(&contents).map_err(LoadError::parse(path))?;
-            Ok(uv.workspace().is_some() || uv.tool.sedrix.is_some())
+            Ok(uv.workspace().is_some() || uv.sedrix().is_some())
         }
         None => Ok(false),
     }
