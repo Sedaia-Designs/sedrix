@@ -17,6 +17,13 @@ pub struct UvProject {
     pub tool: UvTool,
 }
 
+impl UvProject {
+    /// The `[tool.uv.workspace]` table, or `None` if this isn't a workspace root.
+    pub fn workspace(&self) -> Option<&UvWorkspace> {
+        self.tool.uv.as_ref()?.workspace.as_ref()
+    }
+}
+
 /// `[project]` table: the standard Python project metadata (PEP 621).
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "kebab-case", default)]
@@ -47,4 +54,26 @@ pub struct UvMetadata {
 pub struct UvTool {
     /// `[tool.sedrix]` table: same keys as `settings.sedrix.toml`, if present.
     pub sedrix: Option<SedrixProject>,
+    /// `[tool.uv]` table: uv's own settings, if present.
+    pub uv: Option<UvSettings>,
+}
+
+/// `[tool.uv]` table, limited to the entries Sedrix cares about.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct UvSettings {
+    /// `[tool.uv.workspace]` table. Present only in a workspace's root, even if empty.
+    pub workspace: Option<UvWorkspace>,
+}
+
+/// `[tool.uv.workspace]` table: the packages that make up a uv workspace.
+///
+/// Entries are kept as written: paths or globs, relative to the workspace root.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct UvWorkspace {
+    /// Directories to include as workspace members.
+    pub members: Vec<String>,
+    /// Directories to leave out, even if they match `members`.
+    pub exclude: Vec<String>,
 }
