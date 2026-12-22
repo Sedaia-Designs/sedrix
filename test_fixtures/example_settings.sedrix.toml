@@ -2,8 +2,18 @@
 
 name = "example-project"
 description = "An example Sedrix project"
-version = "0.3.0"                    # package version; optional
+version = "0.3.0"                    # package version; expected unless in `python.dynamic`
+readme = "README.md"                 # or { file = "...", content-type = "..." }
+license = "GPL-3.0-or-later"         # SPDX expression
 build-logic = "build-logic"          # dir put on the Python path; default shown
+
+[python]                             # Python package metadata, named as in [project]
+requires-python = ">=3.11"           # supported Python versions
+classifiers = ["Programming Language :: Python :: 3"]
+dynamic = []                         # keys the build supplies, e.g. ["version"]
+
+[python.scripts]                     # console commands: name = "module:function"
+example = "example_project:main"
 
 [plugins]
 index = ["https://pypi.org/simple"]  # where plugins resolve from; default: uv's own config

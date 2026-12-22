@@ -1,6 +1,6 @@
 use clap::Parser;
 use sedrix::Args;
-use sedrix_core::project::load_project;
+use sedrix_core::project::{LoadedProject, load_project};
 use std::process::ExitCode;
 
 // For this application, args are not required to be declared in the function parameters;
@@ -8,13 +8,17 @@ use std::process::ExitCode;
 fn main() -> ExitCode {
     let args = Args::parse();
     // Uses the path the user gave, or the folder the application was run from.
-    let project = match load_project(args.project) {
-        Ok(project) => project,
+    let LoadedProject { project, warnings } = match load_project(args.project) {
+        Ok(loaded) => loaded,
         Err(err) => {
             eprintln!("sedrix: {err}");
             return ExitCode::FAILURE;
         }
     };
+
+    for warning in &warnings {
+        eprintln!("sedrix: warning: {warning}");
+    }
 
     // TEST BLOCK, NOT FOR THE ACTUAL FINAL PROGRAM
     if let Some(name) = &project.name {

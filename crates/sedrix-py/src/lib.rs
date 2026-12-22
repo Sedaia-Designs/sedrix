@@ -7,7 +7,9 @@ mod _sedrix {
     use pyo3::prelude::*;
     use sedrix_core::models::project as core;
     use sedrix_core::models::project::ProjectType;
+    use sedrix_core::models::python::PythonSettings as PythonCore;
     use sedrix_core::project::settings;
+    use std::collections::BTreeMap;
 
     /// `[plugins]` table.
     #[pyclass(frozen, name = "Plugins", module = "sedrix._sedrix")]
@@ -68,6 +70,67 @@ mod _sedrix {
         }
     }
 
+    /// `[python]` table.
+    #[pyclass(frozen, name = "PythonSettings", module = "sedrix._sedrix")]
+    struct PythonSettings(PythonCore);
+
+    #[pymethods]
+    impl PythonSettings {
+        #[getter]
+        fn requires_python(&self) -> Option<String> {
+            self.0.requires_python.clone()
+        }
+
+        #[getter]
+        fn classifiers(&self) -> Option<Vec<String>> {
+            self.0.classifiers.clone()
+        }
+
+        #[getter]
+        fn scripts(&self) -> Option<BTreeMap<String, String>> {
+            self.0.scripts.clone()
+        }
+
+        #[getter]
+        fn dynamic(&self) -> Option<Vec<String>> {
+            self.0.dynamic.clone()
+        }
+
+        fn __repr__(&self) -> String {
+            format!("{:?}", self.0)
+        }
+    }
+
+    /// A setting that is either a string or a table of strings.
+    #[derive(IntoPyObject)]
+    enum StringOrTable {
+        String(String),
+        Table(BTreeMap<&'static str, String>),
+    }
+
+    impl From<core::Readme> for StringOrTable {
+        fn from(readme: core::Readme) -> Self {
+            let (key, value, content_type) = match readme {
+                core::Readme::Path(path) => return Self::String(path),
+                core::Readme::File { file, content_type } => ("file", file, content_type),
+                core::Readme::Text { text, content_type } => ("text", text, content_type),
+            };
+            let mut table = BTreeMap::from([(key, value)]);
+            table.extend(content_type.map(|t| ("content-type", t)));
+            Self::Table(table)
+        }
+    }
+
+    impl From<core::License> for StringOrTable {
+        fn from(license: core::License) -> Self {
+            match license {
+                core::License::Spdx(expression) => Self::String(expression),
+                core::License::File { file } => Self::Table(BTreeMap::from([("file", file)])),
+                core::License::Text { text } => Self::Table(BTreeMap::from([("text", text)])),
+            }
+        }
+    }
+
     /// Root of `settings.sedrix.toml`.
     #[pyclass(frozen, name = "SedrixProject", module = "sedrix._sedrix")]
     struct SedrixProject(core::SedrixProject);
@@ -104,8 +167,23 @@ mod _sedrix {
         }
 
         #[getter]
+        fn readme(&self) -> Option<StringOrTable> {
+            self.0.readme.clone().map(Into::into)
+        }
+
+        #[getter]
+        fn license(&self) -> Option<StringOrTable> {
+            self.0.license.clone().map(Into::into)
+        }
+
+        #[getter]
         fn build_logic(&self) -> String {
             self.0.build_logic.clone()
+        }
+
+        #[getter]
+        fn python(&self) -> PythonSettings {
+            PythonSettings(self.0.python.clone())
         }
 
         #[getter]

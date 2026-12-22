@@ -42,6 +42,15 @@ fn parse_settings_uv(contents: &str) -> Result<SedrixProject, de::Error> {
 
     settings.name = settings.name.or(uv.project.name);
     settings.description = settings.description.or(uv.project.description);
+    settings.version = settings.version.or(uv.project.version);
+    settings.readme = settings.readme.or(uv.project.readme);
+    settings.license = settings.license.or(uv.project.license);
+
+    let python = &mut settings.python;
+    python.requires_python = python.requires_python.take().or(uv.project.requires_python);
+    python.classifiers = python.classifiers.take().or(uv.project.classifiers);
+    python.scripts = python.scripts.take().or(uv.project.scripts);
+    python.dynamic = python.dynamic.take().or(uv.project.dynamic);
 
     Ok(settings)
 }

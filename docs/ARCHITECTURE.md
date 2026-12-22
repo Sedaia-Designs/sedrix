@@ -66,11 +66,16 @@ Design rules:
 
 `settings.sedrix.toml` overrides `[tool.sedrix]` in `pyproject.toml` key by key. Only the build root may set either one.
 
+Loading a project directory warns about each key set in both files, even if the values match. It also warns if `name` or `version` is in neither file, unless `python.dynamic` lists `version`; every other setting is optional or has a default.
+
+Settings that apply to any language sit at the root: `name`, `description`, `version`, `readme` and `license`. Python-only settings sit in `[python]`: `requires-python`, `classifiers`, `scripts` and `dynamic`. Keeping them apart leaves room to move Python support into a plugin and support other languages. Both groups use the names and meanings from `[project]`, which supplies any that `[tool.sedrix]` and `[tool.sedrix.python]` leave out. Dependencies are declared in `build.sedrix.pyb`, not in the settings.
+
 | Gradle                 | `settings.sedrix.toml`  | `pyproject.toml`                              |
 | ---------------------- | ----------------------- | --------------------------------------------- |
 | `rootProject.name`     | `name`                  | `[project].name`                              |
 | `include(":sub")`      | `include` (standalone)  | `[tool.uv.workspace].members`                 |
 | `pluginManagement`     | `[plugins]`             | `[tool.sedrix.plugins]`                       |
+| Python metadata        | `[python]`              | `[project]`, `[tool.sedrix.python]`           |
 | build cache / daemon   | `[cache]`, `[daemon]`   | `[tool.sedrix.cache]`, `[tool.sedrix.daemon]` |
 | Gradle wrapper version | not set here            | the `sedrix` dependency, resolved by `uv`     |
 

@@ -1,5 +1,7 @@
 use sedrix_core::error::LoadError;
+use sedrix_core::models::project::{License, Readme};
 use sedrix_core::project::load_project;
+use sedrix_core::project::warning::SettingsWarning;
 
 #[test]
 fn empty_directory_has_no_settings_file() {
@@ -18,7 +20,7 @@ fn pyproject_is_read_with_the_uv_parser() {
 
     // Both the directory and the file itself should select the uv parser.
     for path in [dir.clone(), file] {
-        let project = load_project(Some(path)).unwrap();
+        let project = load_project(Some(path)).unwrap().project;
         assert_eq!(project.name.as_deref(), Some("demo"));
     }
     let _ = std::fs::remove_dir_all(&dir);
@@ -40,6 +42,14 @@ fn sedrix_file_takes_precedence_over_pyproject() {
         [project]
         name = "from-project"
         description = "from project"
+        version = "4.0.0"
+        requires-python = ">=3.11"
+        classifiers = ["Programming Language :: Python :: 3"]
+        dynamic = ["readme"]
+
+        [project.scripts]
+        demo = "demo:main"
+        other = "demo:other"
 
         [tool.sedrix]
         build-logic = "uv-logic"
@@ -52,16 +62,67 @@ fn sedrix_file_takes_precedence_over_pyproject() {
     .unwrap();
     std::fs::write(
         dir.join("settings.sedrix.toml"),
-        "name = \"from-sedrix\"\n[daemon]\nidle-timeout = 10",
+        "name = \"from-sedrix\"\n[daemon]\nidle-timeout = 10\n[python.scripts]\ndemo = \"sedrix:main\"",
     )
     .unwrap();
 
-    let project = load_project(Some(dir.clone())).unwrap();
+    let project = load_project(Some(dir.clone())).unwrap().project;
     let _ = std::fs::remove_dir_all(dir);
 
     assert_eq!(project.name.as_deref(), Some("from-sedrix"));
     assert_eq!(project.description.as_deref(), Some("from project"));
+    assert_eq!(project.version.as_deref(), Some("4.0.0"));
+    assert_eq!(project.python.requires_python.as_deref(), Some(">=3.11"));
+    assert_eq!(project.python.classifiers.unwrap().len(), 1);
+    assert_eq!(project.python.dynamic.unwrap(), ["readme"]);
+    let scripts = project.python.scripts.unwrap();
+    assert_eq!(scripts["demo"], "sedrix:main");
+    assert_eq!(scripts["other"], "demo:other");
     assert_eq!(project.build_logic, "uv-logic");
     assert!(!project.daemon.enabled);
     assert_eq!(project.daemon.idle_timeout, 10);
+}
+
+#[test]
+fn readme_and_license_tables_are_replaced_whole() {
+    let dir = std::env::temp_dir().join(format!("sedrix_whole_test_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("pyproject.toml"),
+        r#"
+        [project]
+        name = "demo"
+        version = "1.0"
+        readme = { file = "README.md", content-type = "text/markdown" }
+        license = { file = "LICENSE" }
+        "#,
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("settings.sedrix.toml"),
+        "readme = { text = \"Hello\" }\nlicense = { text = \"Free\" }",
+    )
+    .unwrap();
+
+    let loaded = load_project(Some(dir.clone())).unwrap();
+    let _ = std::fs::remove_dir_all(dir);
+
+    assert_eq!(
+        loaded.project.readme,
+        Some(Readme::Text {
+            text: "Hello".into(),
+            content_type: None
+        })
+    );
+    assert_eq!(
+        loaded.project.license,
+        Some(License::Text {
+            text: "Free".into()
+        })
+    );
+    assert_eq!(loaded.warnings.len(), 2, "{:?}", loaded.warnings);
+    for key in ["readme", "license"] {
+        let expected = SettingsWarning::Overridden { key: key.into() };
+        assert!(loaded.warnings.contains(&expected));
+    }
 }
