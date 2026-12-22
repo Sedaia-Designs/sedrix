@@ -1,6 +1,7 @@
 use crate::error::LoadError;
 use crate::file::read::file_to_string;
-use crate::models::project::{DiscoveredProjectType, ProjectType, SedrixProject};
+use crate::models::project::SedrixProject;
+use crate::models::shared::{DiscoveredProjectType, ProjectType};
 use crate::project::settings::parse_settings;
 use crate::project::warning::SettingsWarning;
 use std::path::{Path, PathBuf};

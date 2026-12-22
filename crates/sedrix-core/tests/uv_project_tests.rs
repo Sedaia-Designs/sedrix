@@ -1,4 +1,4 @@
-use sedrix_core::models::project::UvProject;
+use sedrix_core::models::uv::UvProject;
 
 #[test]
 fn reads_metadata_and_sedrix_table() {

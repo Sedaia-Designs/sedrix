@@ -1,4 +1,4 @@
-use sedrix_core::models::project::ProjectType;
+use sedrix_core::models::shared::ProjectType;
 use std::fs;
 use std::path::Path;
 

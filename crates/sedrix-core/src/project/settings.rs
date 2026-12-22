@@ -1,6 +1,8 @@
 // Parses settings.sedrix.toml or pyproject.toml
 
-use crate::models::project::{ProjectType, SedrixProject, UvProject};
+use crate::models::project::SedrixProject;
+use crate::models::shared::ProjectType;
+use crate::models::uv::UvProject;
 use toml::de;
 
 /// Parses project settings from the provided contents according to the given project type.

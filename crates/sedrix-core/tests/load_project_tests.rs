@@ -1,5 +1,5 @@
 use sedrix_core::error::LoadError;
-use sedrix_core::models::project::{License, Readme};
+use sedrix_core::models::shared::{License, Readme};
 use sedrix_core::project::load_project;
 use sedrix_core::project::warning::SettingsWarning;
 

@@ -1,5 +1,5 @@
 use sedrix_core::error::LoadError;
-use sedrix_core::models::project::{License, ProjectType, Readme};
+use sedrix_core::models::shared::{License, ProjectType, Readme};
 use sedrix_core::project::load_project;
 use sedrix_core::project::settings::parse_settings;
 use std::fs;

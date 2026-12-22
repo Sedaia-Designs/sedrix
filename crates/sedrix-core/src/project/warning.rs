@@ -1,6 +1,6 @@
 //! Problems found in a project's settings that don't stop it loading.
 
-use crate::models::project::ProjectType;
+use crate::models::shared::ProjectType;
 use std::fmt;
 
 /// Something about a project's settings that the user probably wants to fix.
