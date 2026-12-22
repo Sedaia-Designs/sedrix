@@ -17,11 +17,12 @@ pub fn load_project(project_path: Option<PathBuf>) -> Result<SedrixProject, Load
     };
 
     if dir.is_file() {
-        ProjectType::from_file_name(&dir).ok_or_else(|| LoadError::UnsupportedFile(dir.clone()))?;
-        settings::load_project(&dir)
+        let kind = ProjectType::from_file_name(&dir)
+            .ok_or_else(|| LoadError::UnsupportedFile(dir.clone()))?;
+        settings::load_project(&dir, kind)
     } else {
         let kind =
             ProjectType::detect(&dir).ok_or_else(|| LoadError::NoSettingsFile(dir.clone()))?;
-        settings::load_project(&dir.join(kind.settings_file()))
+        settings::load_project(&dir.join(kind.settings_file()), kind)
     }
 }
