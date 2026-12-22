@@ -21,6 +21,9 @@ Guidelines for AI agents working in this Rust project.
 
 - Add or update tests for any behavior you change.
 - Run `cargo test` and make sure it passes before considering a task complete.
+- All tests **must** live in their crate's `tests/` directory, next to `src/` (e.g. `crates/sedrix-core/tests/`). Do not add `#[cfg(test)]` modules or `#[test]` functions under `src/`.
+- Name test files `<area>_tests.rs`.
+- Tests in `tests/` can only reach a crate's public API, so test behavior through it. For binary crates, put testable logic in `lib.rs`.
 
 ## Commit Messages
 

@@ -17,25 +17,11 @@ pub fn load_project(project_path: Option<PathBuf>) -> Result<SedrixProject, Load
     };
 
     if dir.is_file() {
-        ProjectType::from_file_name(&*dir)
-            .ok_or_else(|| LoadError::UnsupportedFile(dir.clone()))?;
+        ProjectType::from_file_name(&dir).ok_or_else(|| LoadError::UnsupportedFile(dir.clone()))?;
         settings::load_project(&dir)
     } else {
         let kind =
             ProjectType::detect(&dir).ok_or_else(|| LoadError::NoSettingsFile(dir.clone()))?;
         settings::load_project(&dir.join(kind.settings_file()))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn empty_directory_has_no_settings_file() {
-        let dir = std::env::temp_dir().join("sedrix_empty_dir_test");
-        std::fs::create_dir_all(&dir).unwrap();
-        let err = load_project(Some(dir)).unwrap_err();
-        assert!(matches!(err, LoadError::NoSettingsFile(_)));
     }
 }
