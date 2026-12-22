@@ -6,7 +6,7 @@ Sedrix is a Gradle-style build tool for Python-centric projects. It uses UV for 
 
 - **Extreme extensibility** via Python and Rust plugins, with pure-Python plugins first-class.
 - **UV integration**, delivered through plugins.
-- **Declarative, Gradle-like build DSL** written in Python syntax, in `build.sedrix.pyb`. UV's `pyproject.toml` plays the role of Gradle's `settings.gradle.kts`.
+- **Declarative, Gradle-like build DSL** written in Python syntax, in `build.sedrix.pyb`. `settings.sedrix.toml` plays the role of Gradle's `settings.gradle.kts`; UV's `pyproject.toml` can act as the settings file through `[tool.sedrix]`.
 - **Custom build logic** as a supported, ordinary use case.
 
 ## Overview
@@ -15,7 +15,7 @@ Rust owns the engine: project model, task graph, scheduling, caching, and the da
 
 ```
 sedrix CLI (Rust)
- ├─ 1. Init       pyproject.toml -> project tree (uv workspace members = subprojects)
+ ├─ 1. Init       settings files -> project tree (uv workspace members or `include` = subprojects)
  ├─ 2. Bootstrap  AST-scan `plugins` in build.sedrix.pyb -> uv resolves a cached buildscript venv
  ├─ 3. Configure  Python worker runs each build.sedrix.pyb and registers tasks lazily
  └─ 4. Execute    Rust schedules the task DAG: up-to-date checks, parallelism, build cache
@@ -33,7 +33,7 @@ The `sedrix-py` crate (PyO3/maturin) remains the native half of the `sedrix` Pyt
 
 ## Lifecycle
 
-1. **Init.** Parse the root `pyproject.toml`. `[project]` supplies name and version, `[tool.uv.workspace].members` supplies subprojects, and `[tool.sedrix]` supplies Sedrix settings. No separate settings file.
+1. **Init.** Parse the root settings: `settings.sedrix.toml`, `pyproject.toml`, or both. Subprojects come from `[tool.uv.workspace].members` in a UV workspace, or from `include` in a standalone Sedrix project.
 2. **Bootstrap.** Statically read the `plugins` declaration from each `build.sedrix.pyb` (via the AST, without executing user code). Resolve those plugins with `uv` into a cached buildscript venv keyed by a hash of the plugin set. This mirrors Gradle's `plugins {}` block and buildscript classpath.
 3. **Configure.** The worker executes each `build.sedrix.pyb` in the buildscript environment. Plugins are applied, extensions configured, tasks registered lazily. Properties and providers are lazy, so declaration order does not matter.
 4. **Execute.** Rust builds the task DAG for the requested tasks, checks up-to-dateness from input/output hashes, and runs tasks in parallel. Task actions run in the worker; native tasks run in-process.
@@ -62,15 +62,17 @@ Design rules:
 - Ship `.pyi` stubs for the DSL so editors and type checkers provide autocomplete and checking.
 - Typed properties (`Property[T]`, `Provider[T]`) for task inputs/outputs and extension values.
 
-## Settings Mapping (`pyproject.toml`)
+## Settings Mapping
 
-| Gradle                    | Sedrix                                         |
-| ------------------------- | ---------------------------------------------- |
-| `rootProject.name`        | `[project].name`                               |
-| `include(":sub")`         | `[tool.uv.workspace].members`                  |
-| `pluginManagement`        | `[tool.sedrix.plugins]` (sources, versions)    |
-| build cache / daemon      | `[tool.sedrix.cache]`, `[tool.sedrix.daemon]`  |
-| Gradle wrapper version    | the `sedrix` dependency, resolved by `uv`      |
+`settings.sedrix.toml` overrides `[tool.sedrix]` in `pyproject.toml` key by key. Only the build root may set either one.
+
+| Gradle                 | `settings.sedrix.toml`  | `pyproject.toml`                              |
+| ---------------------- | ----------------------- | --------------------------------------------- |
+| `rootProject.name`     | `name`                  | `[project].name`                              |
+| `include(":sub")`      | `include` (standalone)  | `[tool.uv.workspace].members`                 |
+| `pluginManagement`     | `[plugins]`             | `[tool.sedrix.plugins]`                       |
+| build cache / daemon   | `[cache]`, `[daemon]`   | `[tool.sedrix.cache]`, `[tool.sedrix.daemon]` |
+| Gradle wrapper version | not set here            | the `sedrix` dependency, resolved by `uv`     |
 
 ## Plugin System
 
@@ -99,7 +101,7 @@ Compiled into or bundled with core, under `plugins/`:
 - Shell out to the `uv` CLI (no stable library API).
 - Plugin resolution and the buildscript venv go through `uv`.
 - The `sedrix.uv` plugin exposes UV operations as cacheable tasks with declared inputs/outputs (`pyproject.toml`, `uv.lock`, venv state).
-- Workspaces: UV workspace members map directly onto Sedrix subprojects.
+- Workspaces: UV workspace members map directly onto Sedrix subprojects. Declaring `include` in a UV workspace is an error, so a build has a single tree.
 
 ## Custom Build Logic
 
@@ -137,7 +139,7 @@ The public Python API (`Project`, `Task`, `Property`, DSL helpers) lives in the 
 
 ## Phases
 
-1. **Project model.** Parse `pyproject.toml`, discover the project tree, parse `[tool.sedrix]`.
+1. **Project model.** Parse `settings.sedrix.toml` and `pyproject.toml`, discover the project tree.
 2. **Worker protocol.** Rust-to-Python JSON-RPC over stdio, the Python `sedrix` API package, and `.pyb` evaluation that registers tasks.
 3. **Task engine.** DAG, parallel scheduler, input/output hashing, up-to-date checks, and a working `sedrix <task>` command.
 4. **Plugin system.** Entry-point discovery, buildscript venv via `uv`, extensions, and the `sedrix.uv` plugin.
