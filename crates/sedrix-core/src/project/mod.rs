@@ -4,11 +4,13 @@ use crate::error::LoadError;
 use crate::file::read::file_to_string;
 use crate::models::project::SedrixProject;
 use crate::models::shared::{DiscoveredProjectType, ProjectType};
+use crate::project::discovery::discover_project_root;
 use crate::project::settings::parse_settings;
 use crate::project::warning::SettingsWarning;
 use std::path::{Path, PathBuf};
 use toml::{Table, Value};
 
+pub mod discovery;
 pub mod settings;
 pub mod warning;
 
@@ -21,9 +23,12 @@ pub struct LoadedProject {
     pub warnings: Vec<SettingsWarning>,
 }
 
-/// Loads the project at `path`, or in the current directory if `path` is `None`.
+/// Loads the project at `path`, or the build containing the current directory if `path`
+/// is `None`.
 ///
-/// A directory combines every settings file in it; a file is read on its own.
+/// A given `path` is used as is: a directory combines every settings file in it; a file
+/// is read on its own. Otherwise the build root is found with [`discover_project_root`],
+/// falling back to the current directory if there isn't one.
 ///
 /// # Errors
 ///
@@ -33,7 +38,10 @@ pub struct LoadedProject {
 pub fn load_project(path: Option<PathBuf>) -> Result<LoadedProject, LoadError> {
     let dir = match path {
         Some(path) => path,
-        None => std::env::current_dir()?,
+        None => match discover_project_root(None)? {
+            Some(root) => root,
+            None => std::env::current_dir()?,
+        },
     };
 
     let mut warnings = Vec::new();

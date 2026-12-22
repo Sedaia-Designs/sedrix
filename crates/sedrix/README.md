@@ -10,7 +10,7 @@ It is a thin layer: it parses arguments (via `clap`) and hands the work to [`sed
 cargo run -- --project <DIR/FILE>
 ```
 
-`--project` (`-p`) takes a project directory, or a single `settings.sedrix.toml` or `pyproject.toml`. It defaults to the current directory.
+`--project` (`-p`) takes a project directory, or a single `settings.sedrix.toml` or `pyproject.toml`. Without it, Sedrix searches the current directory and its parents for the build root, and uses the current directory if there is none.
 
 Currently the binary loads the project's settings and prints its name and version, when set, and its build logic directory. Problems with the settings, such as a key set in both files, are printed as warnings.
 
@@ -18,4 +18,4 @@ Currently the binary loads the project's settings and prints its name and versio
 
 - `src/main.rs`: entry point.
 - `src/lib.rs`: CLI argument definitions.
-- `tests/`: argument parsing tests.
+- `tests/`: argument parsing and project discovery tests.
