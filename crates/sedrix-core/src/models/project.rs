@@ -5,6 +5,7 @@
 
 // TODO: Integrate UV's pyproject, we're going to focus on making our own settings.sedrix.toml that defines settings for our project.
 
+use std::path::PathBuf;
 use serde::Deserialize;
 
 /// Root of `settings.sedrix.toml`: Sedrix's project metadata, used in place of a
@@ -18,12 +19,10 @@ pub struct SedrixProject {
     pub name: Option<String>,
     /// Short human-readable project description, if set.
     pub description: Option<String>,
-    /// Pinned Sedrix wrapper version, if set.
+    /// The package's version, not a pinned Sedrix wrapper version.
     pub version: Option<String>,
     /// Directory put on the Python path. Defaults to `build-logic`.
     pub build_logic: String,
-    /// Whether Sedrix is UV bound or independent
-    pub project_type: ProjectType,
 
     // Nested Tables
     /// `[plugins]` table.
@@ -41,7 +40,6 @@ impl Default for SedrixProject {
             description: None,
             version: None,
             build_logic: "build-logic".into(),
-            project_type: ProjectType::Sedrix,
 
             plugins: Plugins::default(),
             cache: Cache::default(),
@@ -101,8 +99,18 @@ pub enum ProjectType {
     Sedrix,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde[rename_all = "kebab-case"]]
+pub struct DiscoveredProjectType {
+    /// The Type of Project
+    pub project_type: ProjectType,
+
+    /// Where it's project file is located
+    pub settings_file: PathBuf
+}
+
 impl ProjectType {
-    /// Every project type in detection precedence order (first match wins).
+    /// Every project type in detection precedence order.
     pub const ALL: [ProjectType; 2] = [ProjectType::Sedrix, ProjectType::Uv];
 
     /// The settings file that defines a project of this type
@@ -113,11 +121,20 @@ impl ProjectType {
         }
     }
 
-    /// Detects the type by checking which settings file exists in `dir`.
-    pub fn detect(dir: &std::path::Path) -> Option<ProjectType> {
+    /// Detects every type whose settings file exists in `dir`.
+    ///
+    /// Results follow the order of [`ProjectType::ALL`]; empty if none exist.
+    pub fn detect(dir: &std::path::Path) -> Vec<DiscoveredProjectType> {
         Self::ALL
             .into_iter()
-            .find(|t| dir.join(t.settings_file()).exists())
+            .filter_map(|t| {
+                let file = dir.join(t.settings_file());
+                file.exists().then_some(DiscoveredProjectType {
+                    project_type: t,
+                    settings_file: file,
+                })
+            })
+            .collect::<Vec<DiscoveredProjectType>>()
     }
 
     /// Identifies the type from a settings file's name, or `None` if it isn't one.
@@ -147,7 +164,7 @@ pub struct UvMetadata {
     pub name: Option<String>,
     /// Short project description, if set.
     pub description: Option<String>,
-    /// Version of the user's project (not the Sedrix version), if set.
+    /// The package's version, if set.
     pub version: Option<String>,
 }
 
