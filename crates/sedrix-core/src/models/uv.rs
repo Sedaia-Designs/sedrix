@@ -22,7 +22,7 @@ impl UvProject {
     pub fn workspace(&self) -> Option<&UvWorkspace> {
         self.tool.uv.as_ref()?.workspace.as_ref()
     }
-    
+
     pub fn sedrix(&self) -> Option<&SedrixProject> {
         self.tool.sedrix.as_ref()
     }

@@ -127,13 +127,23 @@ fn discovery_stops_at_the_nearest_root() {
     assert_eq!(found, Some(tree.0.join("inner")));
 }
 
-/// Assumes no directory above the system's temporary directory is a project root.
+/// Assumes no directory above the system's temporary directory has a settings file.
 #[test]
-fn discovery_finds_nothing_without_a_root() {
+fn discovery_finds_nothing_without_settings_files() {
     let tree = TempTree::new("none");
-    tree.file("pyproject.toml", "[project]\nname = \"demo\"");
+    let start = tree.dir("src");
 
-    assert_eq!(discover_project_root(Some(&tree.0)).unwrap(), None);
+    assert_eq!(discover_project_root(Some(&start)).unwrap(), None);
+}
+
+#[test]
+fn discovers_a_plain_project_from_a_subdirectory() {
+    let tree = TempTree::new("plain");
+    tree.file("pyproject.toml", "[project]\nname = \"demo\"");
+    let start = tree.dir("src/demo");
+
+    let found = discover_project_root(Some(&start)).unwrap();
+    assert_eq!(found, Some(tree.0.clone()));
 }
 
 #[test]

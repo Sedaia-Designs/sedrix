@@ -63,9 +63,12 @@ fn explicit_project_is_not_searched_from() {
     assert_loaded(&run_sedrix(&build.app(), &["--project", "."]), "app");
 }
 
-/// Assumes no directory above the system's temporary directory is a project root.
 #[test]
-fn uses_the_current_directory_without_a_build_root() {
-    let build = TempBuild::new("no_root", "[project]\nname = \"root\"", APP);
+fn loads_a_plain_project_from_a_subdirectory() {
+    let build = TempBuild::new("plain", "[project]\nname = \"root\"", APP);
+    let src = build.app().join("src");
+    fs::create_dir(&src).unwrap();
+
     assert_loaded(&run_sedrix(&build.app(), &[]), "app");
+    assert_loaded(&run_sedrix(&src, &[]), "app");
 }

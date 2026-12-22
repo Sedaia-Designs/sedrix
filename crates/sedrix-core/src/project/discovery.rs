@@ -10,7 +10,8 @@ use std::path::{Path, PathBuf};
 /// directory if `active_dir` is `None`.
 ///
 /// Searches the starting directory, then each of its parents, and returns the first
-/// with a settings file that [`is_project_root`] accepts. Returns `None` if there isn't one.
+/// with a settings file that [`is_project_root`] accepts. If there isn't one, returns the
+/// nearest directory with any settings file, or `None` if there are no settings files.
 ///
 /// # Errors
 ///
@@ -23,14 +24,16 @@ pub fn discover_project_root(active_dir: Option<&Path>) -> Result<Option<PathBuf
         None => std::env::current_dir().map_err(LoadError::CurrentDir)?,
     };
 
+    let mut nearest = None;
     for dir in start.ancestors() {
         for config in ProjectType::detect(dir) {
+            nearest.get_or_insert(dir);
             if is_project_root(&config.config_path)? {
                 return Ok(Some(dir.to_path_buf()));
             }
         }
     }
-    Ok(None)
+    Ok(nearest.map(Path::to_path_buf))
 }
 
 /// Whether the settings file at `path` marks the root of a build.
