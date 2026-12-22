@@ -19,16 +19,9 @@ pub fn load_project(path: Option<PathBuf>) -> Result<SedrixProject, LoadError> {
     };
 
     if dir.is_file() {
-        // This needs an explicit return due to Rust's return ordering and conversions
-        return match load_project_from_file(&*dir) {
-            Ok(project) => Ok(project),
-            Err(e) => return Err(e),
-        };
-    };
-
-    match assemble_config_from_root(&*dir) {
-        Ok(project) => Ok(project),
-        Err(e) => return Err(e),
+        load_project_from_file(&*dir)
+    } else {
+        assemble_config_from_root(&*dir)
     }
 }
 
