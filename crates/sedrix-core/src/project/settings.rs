@@ -1,28 +1,20 @@
-// Parses settings.sedrix.toml or pyproject.toml
+//! Parses the text of a `settings.sedrix.toml` or `pyproject.toml`.
 
 use crate::models::project::SedrixProject;
 use crate::models::shared::ProjectType;
 use crate::models::uv::UvProject;
 use toml::de;
 
-/// Parses project settings from the provided contents according to the given project type.
+/// Parses the text of one settings file, using the format of `project_type`.
 ///
-/// This function dispatches to the appropriate parser based on `project_type`:
-/// - [`ProjectType::Sedrix`] uses the Sedrix settings parser.
-/// - [`ProjectType::Uv`] uses the UV settings parser.
+/// - [`ProjectType::Sedrix`] reads the settings from the root of the file.
+/// - [`ProjectType::Uv`] reads them from `[tool.sedrix]`, then fills the gaps from `[project]`.
 ///
-/// # Arguments
-///
-/// * `contents` - The raw settings file contents to parse.
-/// * `project_type` - The type of project whose settings format should be used.
-///
-/// # Returns
-///
-/// Returns a [`SedrixProject`] if parsing succeeds.
+/// Anything still unset gets its default.
 ///
 /// # Errors
 ///
-/// Returns a [`de::Error`] if the contents cannot be parsed as the specified project type.
+/// Returns a [`de::Error`] if `contents` is not valid TOML or a setting has the wrong type.
 pub fn parse_settings(
     contents: &str,
     project_type: ProjectType,
@@ -37,7 +29,7 @@ fn parse_settings_sedrix(contents: &str) -> Result<SedrixProject, de::Error> {
     toml::from_str(contents)
 }
 
-/// Handles the loading and parsing of the Sedrix config from UV Projects
+/// Parses `pyproject.toml`: `[tool.sedrix]` first, then `[project]` for keys it leaves out.
 fn parse_settings_uv(contents: &str) -> Result<SedrixProject, de::Error> {
     let uv: UvProject = toml::from_str(contents)?;
     let mut settings = uv.tool.sedrix.unwrap_or_default();

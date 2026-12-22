@@ -1,3 +1,5 @@
+//! The `[daemon]` settings table.
+
 use serde::Deserialize;
 
 /// `[daemon]` table: settings for the long-running Sedrix daemon.

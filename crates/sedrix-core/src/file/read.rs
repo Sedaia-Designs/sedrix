@@ -7,7 +7,7 @@ use std::path::Path;
 ///
 /// # Errors
 ///
-/// Returns an [`std::io::Error`] if the file cannot be opened or read.
+/// Returns an [`io::Error`] if the file cannot be opened or read.
 pub fn file_to_string(file_path: &Path) -> io::Result<String> {
     std::fs::read_to_string(file_path)
 }

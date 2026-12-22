@@ -1,3 +1,5 @@
+//! The `[plugins]` settings table.
+
 use serde::Deserialize;
 
 /// `[plugins]` table: where Sedrix plugins are resolved from.

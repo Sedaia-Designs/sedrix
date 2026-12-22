@@ -1,10 +1,16 @@
+//! Types used by more than one settings model: the project types and how to detect them,
+//! and the `readme` and `license` values.
+
 use serde::Deserialize;
 use std::path::PathBuf;
 
+/// A kind of project, told apart by its settings file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ProjectType {
+    /// A uv project, defined by `pyproject.toml`.
     Uv,
+    /// A Sedrix project, defined by `settings.sedrix.toml`.
     Sedrix,
 }
 
@@ -12,7 +18,7 @@ impl ProjectType {
     /// Every project type in detection precedence order.
     pub const ALL: [ProjectType; 2] = [ProjectType::Sedrix, ProjectType::Uv];
 
-    /// The settings file that defines a project of this type
+    /// The settings file that defines a project of this type.
     pub fn settings_file(self) -> &'static str {
         match self {
             ProjectType::Sedrix => "settings.sedrix.toml",
@@ -43,13 +49,14 @@ impl ProjectType {
     }
 }
 
+/// A settings file found by [`ProjectType::detect`].
 #[derive(Debug, Clone, Deserialize)]
 #[serde[rename_all = "kebab-case"]]
 pub struct DiscoveredProjectType {
-    /// The Type of Project
+    /// The type of project the file defines.
     pub project_type: ProjectType,
 
-    /// Where it's project file is located
+    /// Path to the settings file.
     pub settings_file: PathBuf,
 }
 

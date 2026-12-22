@@ -1,4 +1,4 @@
-# In a Pyproject, the following file is defined under tools.sedrix
+# In a pyproject.toml, these settings go under [tool.sedrix]
 
 name = "example-project"
 description = "An example Sedrix project"

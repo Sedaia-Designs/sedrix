@@ -1,3 +1,5 @@
+//! The `[cache]` settings table.
+
 use serde::Deserialize;
 
 /// `[cache]` table: Sedrix's build cache settings.

@@ -7,7 +7,7 @@ use std::path::PathBuf;
 #[command(version)]
 #[command(about = "Python Build system built in Rust")]
 pub struct Args {
-    /// Path to the project file to read
+    /// Project directory or settings file to load; defaults to the current directory
     #[arg(short, long, value_name("DIR/FILE"))]
     pub project: Option<PathBuf>,
 }

@@ -1,3 +1,3 @@
-//! File reading and parsing.
+//! File access.
 
 pub mod read;

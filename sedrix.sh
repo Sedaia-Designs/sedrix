@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds (if needed) and runs the `sedrix` binary, forwarding all arguments to it.
-# Usage: ./sedrix.sh --project test_fixtures/file_read_test.txt
+# Usage: ./sedrix.sh --project .
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"

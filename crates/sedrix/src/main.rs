@@ -3,8 +3,7 @@ use sedrix::Args;
 use sedrix_core::project::{LoadedProject, load_project};
 use std::process::ExitCode;
 
-// For this application, args are not required to be declared in the function parameters;
-// instead they're defined in a struct (see `Args`), then loaded in below.
+// The command-line arguments are defined by `Args` in `lib.rs`.
 fn main() -> ExitCode {
     let args = Args::parse();
     // Uses the path the user gave, or the folder the application was run from.
@@ -20,7 +19,7 @@ fn main() -> ExitCode {
         eprintln!("sedrix: warning: {warning}");
     }
 
-    // TEST BLOCK, NOT FOR THE ACTUAL FINAL PROGRAM
+    // TODO: Temporary output for testing; replace once Sedrix can run tasks.
     if let Some(name) = &project.name {
         println!("Name: {name}");
     }
@@ -29,6 +28,5 @@ fn main() -> ExitCode {
     }
     println!("Build Logic: {}", project.build_logic);
 
-    // Return the exit code.
     ExitCode::SUCCESS
 }

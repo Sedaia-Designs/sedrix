@@ -16,8 +16,8 @@ builds yet and is not a replacement for 0.2.0.
   its build logic directory. It reads the current directory, or the directory or settings file
   given with `--project` (`-p`).
 - A `settings.sedrix.toml` settings file with `name`, `description`, `version` (the
-  package version), `readme`, `license`, `build-logic` and `project-type` keys, and `[python]`,
-  `[plugins]`, `[cache]` and `[daemon]` tables. `[python]` holds `requires-python`,
+  package version), `readme`, `license` and `build-logic` keys, and `[python]`, `[plugins]`,
+  `[cache]` and `[daemon]` tables. `[python]` holds `requires-python`,
   `classifiers`, `scripts` and `dynamic`. Every key is optional. Apart from `name`, `version`
   and `python.dynamic`, they are read but have no effect yet.
 - Project detection: `settings.sedrix.toml` is used first, then `pyproject.toml`. A

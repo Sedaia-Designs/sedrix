@@ -1,9 +1,11 @@
+//! The parts of a uv project's `pyproject.toml` that Sedrix reads.
+
 use crate::models::project::SedrixProject;
 use crate::models::shared::{License, Readme};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-/// The parts of a `uv` `pyproject.toml` that Sedrix reads.
+/// Root of `pyproject.toml`.
 ///
 /// Tables and keys not listed here are ignored.
 #[derive(Debug, Clone, Default, Deserialize)]

@@ -1,3 +1,5 @@
+//! Finds, reads and combines the settings files that define a project.
+
 use crate::error::LoadError;
 use crate::file::read::file_to_string;
 use crate::models::project::SedrixProject;
@@ -45,6 +47,7 @@ pub fn load_project(path: Option<PathBuf>) -> Result<LoadedProject, LoadError> {
     Ok(LoadedProject { project, warnings })
 }
 
+/// Loads a single settings file, choosing the format from its name.
 fn load_project_from_file(file_path: &Path) -> Result<SedrixProject, LoadError> {
     let kind = ProjectType::from_file_name(file_path)
         .ok_or_else(|| LoadError::UnsupportedFile(PathBuf::from(file_path)))?;

@@ -7,10 +7,12 @@ It is a thin layer: it parses arguments (via `clap`) and hands the work to [`sed
 ## Usage
 
 ```sh
-cargo run -- --project <PROJECT>
+cargo run -- --project <DIR/FILE>
 ```
 
-Currently the binary reads the given project file and prints its contents.
+`--project` (`-p`) takes a project directory, or a single `settings.sedrix.toml` or `pyproject.toml`. It defaults to the current directory.
+
+Currently the binary loads the project's settings and prints its name and version, when set, and its build logic directory. Problems with the settings, such as a key set in both files, are printed as warnings.
 
 ## Layout
 

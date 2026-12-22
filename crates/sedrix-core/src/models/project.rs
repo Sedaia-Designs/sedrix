@@ -1,7 +1,7 @@
 //! The Sedrix project model.
 //!
-//! Types here describe the shape and defaults of `settings.sedrix.toml`.
-//! They are deliberately free of file I/O; loading lives in `file::sedrix_toml`.
+//! Describes the shape and defaults of `settings.sedrix.toml`. Loading it, and combining it
+//! with `pyproject.toml`, happens in [`crate::project`].
 
 use crate::models::cache::Cache;
 use crate::models::daemon::Daemon;
@@ -10,8 +10,7 @@ use crate::models::python::PythonSettings;
 use crate::models::shared::{License, Readme};
 use serde::Deserialize;
 
-/// Root of `settings.sedrix.toml`: Sedrix's project metadata, used in place of a
-/// central pyproject.toml integration.
+/// Root of `settings.sedrix.toml`, and of `[tool.sedrix]` in `pyproject.toml`.
 ///
 /// Every field is optional in the file; missing keys fall back to [`Default`].
 #[derive(Debug, Clone, Deserialize)]
@@ -30,7 +29,7 @@ pub struct SedrixProject {
     /// Directory put on the Python path. Defaults to `build-logic`.
     pub build_logic: String,
 
-    // Nested Tables
+    // Nested tables
     /// `[python]` table.
     pub python: PythonSettings,
     /// `[plugins]` table.

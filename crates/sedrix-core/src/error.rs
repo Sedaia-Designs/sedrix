@@ -7,13 +7,13 @@ use std::path::PathBuf;
 /// Anything that can go wrong while locating, reading and parsing a project's settings.
 #[derive(Debug)]
 pub enum LoadError {
-    /// The settings file (or working directory) could not be read.
+    /// A settings file (or the working directory) could not be read.
     Io(io::Error),
-    /// The settings file was not valid Sedrix TOML.
+    /// A settings file was not valid TOML, or a setting had the wrong type.
     Parse(toml::de::Error),
     /// Neither `settings.sedrix.toml` nor `pyproject.toml` exists in this directory.
     NoSettingsFile(PathBuf),
-    /// Unsupported Settings file provided to system
+    /// The given file is not named `settings.sedrix.toml` or `pyproject.toml`.
     UnsupportedFile(PathBuf),
 }
 
