@@ -87,7 +87,7 @@ fn detect_reports_each_settings_file_path() {
     fs::write(dir.join("pyproject.toml"), "").unwrap();
     let files: Vec<_> = ProjectType::detect(&dir)
         .into_iter()
-        .map(|found| found.settings_file)
+        .map(|found| found.config_path)
         .collect();
     assert_eq!(
         files,

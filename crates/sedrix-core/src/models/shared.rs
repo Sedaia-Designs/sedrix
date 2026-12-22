@@ -36,7 +36,7 @@ impl ProjectType {
                 let file = dir.join(t.settings_file());
                 file.exists().then_some(DiscoveredProjectType {
                     project_type: t,
-                    settings_file: file,
+                    config_path: file,
                 })
             })
             .collect::<Vec<DiscoveredProjectType>>()
@@ -57,7 +57,7 @@ pub struct DiscoveredProjectType {
     pub project_type: ProjectType,
 
     /// Path to the settings file.
-    pub settings_file: PathBuf,
+    pub config_path: PathBuf,
 }
 
 /// The `readme` key, in any form `[project]` allows.

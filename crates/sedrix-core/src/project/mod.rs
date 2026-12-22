@@ -75,7 +75,7 @@ fn assemble_config_from_root(
     let mut combined = Table::new();
     // `detect` lists the highest precedence first, so apply it last.
     for config in detected_configs.iter().rev() {
-        let contents = file_to_string(&config.settings_file)?;
+        let contents = file_to_string(&config.config_path)?;
         // Parse each file alone first, so errors point at a line in that file.
         parse_settings(&contents, config.project_type)?;
         overlay(
