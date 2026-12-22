@@ -6,9 +6,47 @@ mod _sedrix {
     use pyo3::exceptions::PyValueError;
     use pyo3::prelude::*;
     use sedrix_core::models::shared::{License, ProjectType, Readme};
-    use sedrix_core::models::{cache, daemon, plugins, python, sedrix};
+    use sedrix_core::models::{cache, child_projects, daemon, plugins, python, sedrix};
     use sedrix_core::project::settings;
     use std::collections::BTreeMap;
+    use std::path::PathBuf;
+
+    /// `include` entry with an explicit name.
+    #[pyclass(frozen, name = "SedrixChild", module = "sedrix._sedrix")]
+    struct SedrixChild(child_projects::SedrixChild);
+
+    #[pymethods]
+    impl SedrixChild {
+        #[getter]
+        fn name(&self) -> String {
+            self.0.name.clone()
+        }
+
+        #[getter]
+        fn path(&self) -> PathBuf {
+            self.0.path.clone()
+        }
+
+        fn __repr__(&self) -> String {
+            format!("{:?}", self.0)
+        }
+    }
+
+    /// An `include` entry: a glob, or a child with an explicit name.
+    #[derive(IntoPyObject)]
+    enum Include {
+        Glob(String),
+        Child(SedrixChild),
+    }
+
+    impl From<child_projects::Include> for Include {
+        fn from(include: child_projects::Include) -> Self {
+            match include {
+                child_projects::Include::Glob(glob) => Self::Glob(glob),
+                child_projects::Include::Child(child) => Self::Child(SedrixChild(child)),
+            }
+        }
+    }
 
     /// `[plugins]` table.
     #[pyclass(frozen, name = "Plugins", module = "sedrix._sedrix")]
@@ -178,6 +216,11 @@ mod _sedrix {
         #[getter]
         fn build_logic(&self) -> String {
             self.0.build_logic.clone()
+        }
+
+        #[getter]
+        fn include(&self) -> Vec<Include> {
+            self.0.include.iter().cloned().map(Into::into).collect()
         }
 
         #[getter]

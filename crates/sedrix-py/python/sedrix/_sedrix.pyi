@@ -1,3 +1,13 @@
+from pathlib import Path
+
+class SedrixChild:
+    @property
+    def name(self) -> str: ...
+    @property
+    def path(self) -> Path:
+        """The child's directory, relative to the project root."""
+        ...
+
 class Plugins:
     @property
     def index(self) -> list[str]: ...
@@ -58,6 +68,10 @@ class SedrixProject:
         ...
     @property
     def build_logic(self) -> str: ...
+    @property
+    def include(self) -> list[str | SedrixChild]:
+        """The child projects of this build: globs, or children with explicit names."""
+        ...
     @property
     def python(self) -> PythonSettings: ...
     @property
