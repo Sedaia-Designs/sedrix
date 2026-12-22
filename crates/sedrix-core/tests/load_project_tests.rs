@@ -1,5 +1,5 @@
 use sedrix_core::error::LoadError;
-use sedrix_core::models::shared::{License, Readme};
+use sedrix_core::models::shared::{License, ProjectType, Readme};
 use sedrix_core::project::load_project;
 use sedrix_core::project::warning::SettingsWarning;
 
@@ -145,4 +145,56 @@ fn parse_error_names_the_invalid_file_of_a_directory() {
         );
     }
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+const INCLUDE: &str = "include = [\"libs/*\", { name = \"tools\", path = \"tools\" }]";
+
+#[test]
+fn uv_workspace_takes_priority_over_include() {
+    let dir = std::env::temp_dir().join(format!("sedrix_priority_test_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let pyproject = dir.join("pyproject.toml");
+    std::fs::write(
+        &pyproject,
+        format!(
+            "[project]\nname = \"demo\"\nversion = \"1.0\"\n\
+             [tool.uv.workspace]\nmembers = [\"packages/*\"]\n\
+             [tool.sedrix]\n{INCLUDE}"
+        ),
+    )
+    .unwrap();
+    std::fs::write(dir.join("settings.sedrix.toml"), INCLUDE).unwrap();
+
+    let from_dir = load_project(Some(dir.clone())).unwrap();
+    let from_file = load_project(Some(pyproject)).unwrap();
+    let _ = std::fs::remove_dir_all(dir);
+
+    for loaded in [&from_dir, &from_file] {
+        assert!(loaded.project.include.is_empty());
+        assert_eq!(loaded.workspace.as_ref().unwrap().members, ["packages/*"]);
+    }
+    let ignored = |file| SettingsWarning::IncludeIgnored { file };
+    assert_eq!(
+        from_dir.warnings,
+        [ignored(ProjectType::Uv), ignored(ProjectType::Sedrix)]
+    );
+    assert_eq!(from_file.warnings, [ignored(ProjectType::Uv)]);
+}
+
+#[test]
+fn uv_project_without_a_workspace_uses_include() {
+    let dir = std::env::temp_dir().join(format!("sedrix_include_test_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("pyproject.toml"),
+        format!("[project]\nname = \"demo\"\nversion = \"1.0\"\n[tool.sedrix]\n{INCLUDE}"),
+    )
+    .unwrap();
+
+    let loaded = load_project(Some(dir.clone())).unwrap();
+    let _ = std::fs::remove_dir_all(dir);
+
+    assert_eq!(loaded.project.include.len(), 2);
+    assert_eq!(loaded.workspace, None);
+    assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
 }

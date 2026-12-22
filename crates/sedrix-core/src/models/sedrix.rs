@@ -4,6 +4,7 @@
 //! with `pyproject.toml`, happens in [`crate::project`].
 
 use crate::models::cache::Cache;
+use crate::models::child_projects::Include;
 use crate::models::daemon::Daemon;
 use crate::models::plugins::Plugins;
 use crate::models::python::PythonSettings;
@@ -28,6 +29,10 @@ pub struct SedrixProject {
     pub license: Option<License>,
     /// Directory put on the Python path. Defaults to `build-logic`.
     pub build_logic: String,
+    /// Child projects of this build, as globs or explicit entries, in file order.
+    ///
+    /// Left empty when loading a uv workspace, whose members take priority.
+    pub include: Vec<Include>,
 
     // Nested tables
     /// `[python]` table.
@@ -49,6 +54,7 @@ impl Default for SedrixProject {
             readme: None,
             license: None,
             build_logic: "build-logic".into(),
+            include: Vec::new(),
 
             python: PythonSettings::default(),
             plugins: Plugins::default(),

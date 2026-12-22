@@ -7,7 +7,9 @@ use std::process::ExitCode;
 fn main() -> ExitCode {
     let args = Args::parse();
     // Uses the path the user gave, or finds the build root from the folder the application was run from.
-    let LoadedProject { project, warnings } = match load_project(args.project) {
+    let LoadedProject {
+        project, warnings, ..
+    } = match load_project(args.project) {
         Ok(loaded) => loaded,
         Err(err) => {
             eprintln!("sedrix: {err}");

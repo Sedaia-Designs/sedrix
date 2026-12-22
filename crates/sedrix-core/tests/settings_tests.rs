@@ -1,4 +1,5 @@
 use sedrix_core::error::LoadError;
+use sedrix_core::models::child_projects::{Include, SedrixChild};
 use sedrix_core::models::shared::{License, ProjectType, Readme};
 use sedrix_core::project::load_project;
 use sedrix_core::project::settings::parse_settings;
@@ -148,4 +149,39 @@ fn tool_sedrix_python_overrides_project_key_by_key() {
 
     assert_eq!(settings.python.requires_python.as_deref(), Some(">=3.13"));
     assert_eq!(settings.python.classifiers.unwrap(), ["from project"]);
+}
+
+#[test]
+fn include_accepts_globs_and_named_children_in_both_file_types() {
+    let include = r#"include = ["libs/*", { name = "tools", path = "packages/tools" }]"#;
+    let expected = [
+        Include::Glob("libs/*".into()),
+        Include::Child(SedrixChild {
+            name: "tools".into(),
+            path: "packages/tools".into(),
+        }),
+    ];
+
+    let sedrix = parse_settings(include, ProjectType::Sedrix).unwrap();
+    let uv = parse_settings(&format!("[tool.sedrix]\n{include}"), ProjectType::Uv).unwrap();
+    assert_eq!(sedrix.include, expected);
+    assert_eq!(uv.include, expected);
+}
+
+#[test]
+fn include_defaults_to_empty() {
+    for project_type in ProjectType::ALL {
+        assert!(parse_settings("", project_type).unwrap().include.is_empty());
+    }
+}
+
+#[test]
+fn malformed_include_entries_explain_the_expected_form() {
+    for entry in ["3", "{ name = \"tools\" }", "{ path = \"tools\" }"] {
+        let err = parse_settings(&format!("include = [{entry}]"), ProjectType::Sedrix).unwrap_err();
+        assert!(
+            err.to_string().contains("`include` entries must be"),
+            "{err}"
+        );
+    }
 }

@@ -11,6 +11,11 @@ pub enum SettingsWarning {
         /// Dotted path of the key, such as `daemon.idle-timeout`.
         key: String,
     },
+    /// A settings file sets `include`, but the project is a uv workspace, so it is unused.
+    IncludeIgnored {
+        /// The type of settings file that sets `include`.
+        file: ProjectType,
+    },
     /// An expected setting is not set.
     Missing {
         /// Dotted path of the key.
@@ -29,6 +34,12 @@ impl fmt::Display for SettingsWarning {
                     "`{key}` is set in both {sedrix} and {uv}; using the value from {sedrix}"
                 )
             }
+            SettingsWarning::IncludeIgnored { file } => write!(
+                f,
+                "`include` in {} is ignored; using the members of [tool.uv.workspace] in {}",
+                file.settings_file(),
+                ProjectType::Uv.settings_file()
+            ),
             SettingsWarning::Missing { key } => write!(f, "the project does not set `{key}`"),
         }
     }

@@ -10,7 +10,8 @@ use toml::de;
 /// - [`ProjectType::Sedrix`] reads the settings from the root of the file.
 /// - [`ProjectType::Uv`] reads them from `[tool.sedrix]`, then fills the gaps from `[project]`.
 ///
-/// Anything still unset gets its default.
+/// Anything still unset gets its default. If a `pyproject.toml` has a `[tool.uv.workspace]`
+/// table, uv's members are the child projects, so `include` is left empty.
 ///
 /// # Errors
 ///
@@ -32,7 +33,11 @@ fn parse_settings_sedrix(contents: &str) -> Result<SedrixProject, de::Error> {
 /// Parses `pyproject.toml`: `[tool.sedrix]` first, then `[project]` for keys it leaves out.
 fn parse_settings_uv(contents: &str) -> Result<SedrixProject, de::Error> {
     let uv: UvProject = toml::from_str(contents)?;
+    let is_workspace = uv.workspace().is_some();
     let mut settings = uv.tool.sedrix.unwrap_or_default();
+    if is_workspace {
+        settings.include.clear();
+    }
 
     settings.name = settings.name.or(uv.project.name);
     settings.description = settings.description.or(uv.project.description);

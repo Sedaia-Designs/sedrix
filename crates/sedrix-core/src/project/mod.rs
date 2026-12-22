@@ -4,6 +4,7 @@ use crate::error::LoadError;
 use crate::file::read::file_to_string;
 use crate::models::sedrix::SedrixProject;
 use crate::models::shared::{DiscoveredProjectType, ProjectType};
+use crate::models::uv::{UvProject, UvWorkspace};
 use crate::project::discovery::discover_project_root;
 use crate::project::settings::parse_settings;
 use crate::project::warning::SettingsWarning;
@@ -20,6 +21,10 @@ mod workspace;
 pub struct LoadedProject {
     /// The combined settings.
     pub project: SedrixProject,
+    /// The project's `[tool.uv.workspace]`, if it has one.
+    ///
+    /// Its members are then the child projects, and `project.include` is empty.
+    pub workspace: Option<UvWorkspace>,
     /// Problems worth showing the user. Empty if there are none.
     pub warnings: Vec<SettingsWarning>,
 }
@@ -47,57 +52,96 @@ pub fn load_project(path: Option<PathBuf>) -> Result<LoadedProject, LoadError> {
     };
 
     let mut warnings = Vec::new();
-    let project = if dir.is_file() {
-        load_project_from_file(&dir)?
+    let (project, workspace) = if dir.is_file() {
+        load_project_from_file(&dir, &mut warnings)?
     } else {
         assemble_config_from_root(&dir, &mut warnings)?
     };
     warn_missing(&project, &mut warnings);
 
-    Ok(LoadedProject { project, warnings })
+    Ok(LoadedProject {
+        project,
+        workspace,
+        warnings,
+    })
 }
 
 /// Loads a single settings file, choosing the format from its name.
-fn load_project_from_file(file_path: &Path) -> Result<SedrixProject, LoadError> {
+fn load_project_from_file(
+    file_path: &Path,
+    warnings: &mut Vec<SettingsWarning>,
+) -> Result<(SedrixProject, Option<UvWorkspace>), LoadError> {
     let kind = ProjectType::from_file_name(file_path)
         .ok_or_else(|| LoadError::UnsupportedFile(PathBuf::from(file_path)))?;
 
     let contents: String = file_to_string(file_path).map_err(LoadError::io(file_path))?;
     let settings = parse_settings(&contents, kind).map_err(LoadError::parse(file_path))?;
 
-    Ok(settings)
+    let workspace = uv_workspace(&contents, kind).map_err(LoadError::parse(file_path))?;
+    if workspace.is_some() {
+        let mut table = settings_table(&contents, kind).map_err(LoadError::parse(file_path))?;
+        ignore_include(&mut table, kind, warnings);
+    }
+
+    Ok((settings, workspace))
+}
+
+/// The `[tool.uv.workspace]` table of a settings file, if it has one.
+fn uv_workspace(
+    contents: &str,
+    project_type: ProjectType,
+) -> Result<Option<UvWorkspace>, toml::de::Error> {
+    match project_type {
+        ProjectType::Sedrix => Ok(None),
+        ProjectType::Uv => Ok(toml::from_str::<UvProject>(contents)?.workspace().cloned()),
+    }
+}
+
+/// Removes `include` from the settings of a uv workspace, with a warning if it was set.
+fn ignore_include(settings: &mut Table, file: ProjectType, warnings: &mut Vec<SettingsWarning>) {
+    if settings.remove("include").is_some() {
+        warnings.push(SettingsWarning::IncludeIgnored { file });
+    }
 }
 
 /// Loads the project rooted at `dir_path`, combining every settings file in it.
 ///
 /// Files are merged key by key, so `settings.sedrix.toml` only overrides what it
 /// actually sets; everything else comes from `pyproject.toml`, then the defaults.
-/// Every key set by more than one file is added to `warnings`.
+/// Every key set by more than one file is added to `warnings`. In a uv workspace, `include`
+/// is ignored in both files.
 fn assemble_config_from_root(
     dir_path: &Path,
     warnings: &mut Vec<SettingsWarning>,
-) -> Result<SedrixProject, LoadError> {
+) -> Result<(SedrixProject, Option<UvWorkspace>), LoadError> {
     let detected_configs: Vec<DiscoveredProjectType> = ProjectType::detect(dir_path);
     if detected_configs.is_empty() {
         return Err(LoadError::NoSettingsFile(dir_path.to_path_buf()));
     }
 
     let mut combined = Table::new();
-    // `detect` lists the highest precedence first, so apply it last.
+    let mut workspace = None;
+    // `detect` lists the highest precedence first, so apply it last. That also reads
+    // `pyproject.toml` first, so `workspace` is known before `settings.sedrix.toml` is applied.
     for config in detected_configs.iter().rev() {
         let path = &config.config_path;
         let contents = file_to_string(path).map_err(LoadError::io(path))?;
         // Parse each file alone first, so errors point at a line in that file.
         parse_settings(&contents, config.project_type).map_err(LoadError::parse(path))?;
-        overlay(
-            &mut combined,
-            settings_table(&contents, config.project_type).map_err(LoadError::parse(path))?,
-            "",
-            warnings,
-        );
+        let mut table =
+            settings_table(&contents, config.project_type).map_err(LoadError::parse(path))?;
+        if config.project_type == ProjectType::Uv {
+            workspace =
+                uv_workspace(&contents, config.project_type).map_err(LoadError::parse(path))?;
+        }
+        if workspace.is_some() {
+            ignore_include(&mut table, config.project_type, warnings);
+        }
+        overlay(&mut combined, table, "", warnings);
     }
 
-    combined.try_into().map_err(LoadError::parse(dir_path))
+    let project = combined.try_into().map_err(LoadError::parse(dir_path))?;
+    Ok((project, workspace))
 }
 
 /// Keys that `[tool.sedrix]` can leave for `[project]` to supply.

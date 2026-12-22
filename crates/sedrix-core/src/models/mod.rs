@@ -3,6 +3,7 @@
 //! Loading and combining the settings files happens in [`crate::project`].
 
 pub mod cache;
+pub mod child_projects;
 pub mod daemon;
 pub mod plugins;
 pub mod python;
