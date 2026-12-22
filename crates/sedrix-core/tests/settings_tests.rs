@@ -18,7 +18,7 @@ fn load_file(test: &str, file_name: &str, contents: &str) -> LoadError {
 #[test]
 fn invalid_toml_is_parse_error() {
     let err = load_file("invalid_toml", "settings.sedrix.toml", "name = = nope");
-    assert!(matches!(err, LoadError::Parse(_)));
+    assert!(matches!(err, LoadError::Parse { .. }));
 }
 
 #[test]

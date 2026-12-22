@@ -32,7 +32,8 @@ pub struct LoadedProject {
 ///
 /// # Errors
 ///
-/// Returns [`LoadError::Io`] if a file can't be read, [`LoadError::Parse`] if it isn't valid,
+/// Returns [`LoadError::CurrentDir`] if `path` is `None` and the current directory can't be
+/// found, [`LoadError::Io`] if a file can't be read, [`LoadError::Parse`] if it isn't valid,
 /// [`LoadError::NoSettingsFile`] if the directory has no settings file and
 /// [`LoadError::UnsupportedFile`] if the given file isn't a settings file.
 pub fn load_project(path: Option<PathBuf>) -> Result<LoadedProject, LoadError> {
@@ -40,7 +41,7 @@ pub fn load_project(path: Option<PathBuf>) -> Result<LoadedProject, LoadError> {
         Some(path) => path,
         None => match discover_project_root(None)? {
             Some(root) => root,
-            None => std::env::current_dir()?,
+            None => std::env::current_dir().map_err(LoadError::CurrentDir)?,
         },
     };
 
@@ -60,8 +61,8 @@ fn load_project_from_file(file_path: &Path) -> Result<SedrixProject, LoadError> 
     let kind = ProjectType::from_file_name(file_path)
         .ok_or_else(|| LoadError::UnsupportedFile(PathBuf::from(file_path)))?;
 
-    let contents: String = file_to_string(file_path)?;
-    let settings = parse_settings(&contents, kind)?;
+    let contents: String = file_to_string(file_path).map_err(LoadError::io(file_path))?;
+    let settings = parse_settings(&contents, kind).map_err(LoadError::parse(file_path))?;
 
     Ok(settings)
 }
@@ -83,18 +84,19 @@ fn assemble_config_from_root(
     let mut combined = Table::new();
     // `detect` lists the highest precedence first, so apply it last.
     for config in detected_configs.iter().rev() {
-        let contents = file_to_string(&config.config_path)?;
+        let path = &config.config_path;
+        let contents = file_to_string(path).map_err(LoadError::io(path))?;
         // Parse each file alone first, so errors point at a line in that file.
-        parse_settings(&contents, config.project_type)?;
+        parse_settings(&contents, config.project_type).map_err(LoadError::parse(path))?;
         overlay(
             &mut combined,
-            settings_table(&contents, config.project_type)?,
+            settings_table(&contents, config.project_type).map_err(LoadError::parse(path))?,
             "",
             warnings,
         );
     }
 
-    Ok(combined.try_into()?)
+    combined.try_into().map_err(LoadError::parse(dir_path))
 }
 
 /// Keys that `[tool.sedrix]` can leave for `[project]` to supply.
@@ -110,7 +112,7 @@ const PYTHON_KEYS: [&str; 4] = ["requires-python", "classifiers", "scripts", "dy
 const WHOLE_KEYS: [&str; 2] = ["readme", "license"];
 
 /// The Sedrix keys a settings file actually sets, without any defaults.
-fn settings_table(contents: &str, project_type: ProjectType) -> Result<Table, LoadError> {
+fn settings_table(contents: &str, project_type: ProjectType) -> Result<Table, toml::de::Error> {
     let mut file: Table = toml::from_str(contents)?;
     if project_type == ProjectType::Sedrix {
         return Ok(file);

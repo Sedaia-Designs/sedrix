@@ -14,12 +14,13 @@ use std::path::{Path, PathBuf};
 ///
 /// # Errors
 ///
-/// Returns [`LoadError::Io`] if the current directory or a settings file can't be read
-/// and [`LoadError::Parse`] if a `pyproject.toml` found along the way isn't valid.
+/// Returns [`LoadError::CurrentDir`] if the current directory is needed but can't be found,
+/// [`LoadError::Io`] if a path can't be read and [`LoadError::Parse`] if a `pyproject.toml`
+/// found along the way isn't valid.
 pub fn discover_project_root(active_dir: Option<&Path>) -> Result<Option<PathBuf>, LoadError> {
     let start = match active_dir {
-        Some(path) => std::path::absolute(path)?,
-        None => std::env::current_dir()?,
+        Some(path) => std::path::absolute(path).map_err(LoadError::io(path))?,
+        None => std::env::current_dir().map_err(LoadError::CurrentDir)?,
     };
 
     for dir in start.ancestors() {
@@ -46,7 +47,8 @@ pub fn is_project_root(path: &Path) -> Result<bool, LoadError> {
     match ProjectType::from_file_name(path) {
         Some(ProjectType::Sedrix) => Ok(true),
         Some(ProjectType::Uv) => {
-            let uv: UvProject = toml::from_str(&file_to_string(path)?)?;
+            let contents = file_to_string(path).map_err(LoadError::io(path))?;
+            let uv: UvProject = toml::from_str(&contents).map_err(LoadError::parse(path))?;
             Ok(uv.workspace().is_some() || uv.tool.sedrix.is_some())
         }
         None => Ok(false),

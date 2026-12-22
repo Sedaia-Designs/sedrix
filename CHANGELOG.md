@@ -26,7 +26,7 @@ builds yet and is not a replacement for 0.2.0.
 - Project detection: `settings.sedrix.toml` is used first, then `pyproject.toml`. A
   `pyproject.toml` takes its settings from `[tool.sedrix]`, and a missing `name`,
   `description`, `version`, `readme`, `license` or `[python]` key from `[project]`.
-- Errors for a missing, unreadable, invalid or unsupported settings file.
+- Errors for a missing, unreadable, invalid or unsupported settings file, naming the path.
 - Warnings for a setting that is in both `settings.sedrix.toml` and `pyproject.toml`, and for a
   project with no `name` or no `version`. A `version` listed in `python.dynamic` is not missing.
 - Python bindings in the `sedrix` package: `SedrixProject`, with `from_toml` to parse the text

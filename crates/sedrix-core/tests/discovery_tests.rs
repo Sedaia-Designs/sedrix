@@ -42,11 +42,13 @@ fn other_files_are_not_roots() {
 
 #[test]
 fn unreadable_or_invalid_pyproject_is_an_error() {
-    let err = is_project_root(Path::new("does/not/exist/pyproject.toml")).unwrap_err();
-    assert!(matches!(err, LoadError::Io(_)));
+    let missing = Path::new("does/not/exist/pyproject.toml");
+    let err = is_project_root(missing).unwrap_err();
+    assert!(err.to_string().contains(&missing.display().to_string()));
+    assert!(matches!(err, LoadError::Io { path, .. } if path == missing));
 
     let err = check_pyproject("invalid", "not toml").unwrap_err();
-    assert!(matches!(err, LoadError::Parse(_)));
+    assert!(matches!(err, LoadError::Parse { .. }));
 }
 
 /// A temporary directory tree, removed when dropped so failed tests clean up too.
@@ -141,7 +143,9 @@ fn discovery_reports_an_invalid_pyproject_below_the_root() {
     tree.file("inner/pyproject.toml", "not toml");
 
     let err = discover_project_root(Some(&tree.0.join("inner"))).unwrap_err();
-    assert!(matches!(err, LoadError::Parse(_)));
+    let invalid = tree.0.join("inner/pyproject.toml");
+    assert!(err.to_string().contains(&invalid.display().to_string()));
+    assert!(matches!(err, LoadError::Parse { path, .. } if path == invalid));
 }
 
 /// The working directory is shared by every test in this file, so only this test may

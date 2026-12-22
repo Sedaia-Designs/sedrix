@@ -2,15 +2,27 @@
 
 use std::fmt;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Anything that can go wrong while locating, reading and parsing a project's settings.
 #[derive(Debug)]
 pub enum LoadError {
-    /// A settings file (or the working directory) could not be read.
-    Io(io::Error),
+    /// The current directory could not be found.
+    CurrentDir(io::Error),
+    /// A settings file could not be read.
+    Io {
+        /// The path that could not be read.
+        path: PathBuf,
+        /// The underlying error.
+        source: io::Error,
+    },
     /// A settings file was not valid TOML, or a setting had the wrong type.
-    Parse(toml::de::Error),
+    Parse {
+        /// The invalid file, or the project directory if its files are only invalid combined.
+        path: PathBuf,
+        /// The underlying error, including the line and column if known.
+        source: toml::de::Error,
+    },
     /// Neither `settings.sedrix.toml` nor `pyproject.toml` exists in this directory.
     NoSettingsFile(PathBuf),
     /// The given file is not named `settings.sedrix.toml` or `pyproject.toml`.
@@ -20,8 +32,13 @@ pub enum LoadError {
 impl fmt::Display for LoadError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            LoadError::Io(e) => write!(f, "could not read settings file: {e}"),
-            LoadError::Parse(e) => write!(f, "invalid settings file: {e}"),
+            LoadError::CurrentDir(e) => write!(f, "could not find the current directory: {e}"),
+            LoadError::Io { path, source } => {
+                write!(f, "could not read {}: {source}", path.display())
+            }
+            LoadError::Parse { path, source } => {
+                write!(f, "invalid settings in {}: {source}", path.display())
+            }
             LoadError::NoSettingsFile(dir) => {
                 write!(f, "no settings file found in {}", dir.display())
             }
@@ -35,22 +52,30 @@ impl fmt::Display for LoadError {
 impl std::error::Error for LoadError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            LoadError::Io(e) => Some(e),
-            LoadError::Parse(e) => Some(e),
+            LoadError::CurrentDir(e) => Some(e),
+            LoadError::Io { source, .. } => Some(source),
+            LoadError::Parse { source, .. } => Some(source),
             LoadError::NoSettingsFile(_) => None,
             LoadError::UnsupportedFile(_) => None,
         }
     }
 }
 
-impl From<io::Error> for LoadError {
-    fn from(e: io::Error) -> Self {
-        LoadError::Io(e)
+// There are no `From` impls for the underlying errors, as `?` would lose the path.
+impl LoadError {
+    /// Wraps an error from reading `path`, for use with `map_err`.
+    pub(crate) fn io(path: &Path) -> impl FnOnce(io::Error) -> Self {
+        move |source| LoadError::Io {
+            path: path.to_path_buf(),
+            source,
+        }
     }
-}
 
-impl From<toml::de::Error> for LoadError {
-    fn from(e: toml::de::Error) -> Self {
-        LoadError::Parse(e)
+    /// Wraps an error from parsing `path`, for use with `map_err`.
+    pub(crate) fn parse(path: &Path) -> impl FnOnce(toml::de::Error) -> Self {
+        move |source| LoadError::Parse {
+            path: path.to_path_buf(),
+            source,
+        }
     }
 }

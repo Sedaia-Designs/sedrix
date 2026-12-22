@@ -126,3 +126,23 @@ fn readme_and_license_tables_are_replaced_whole() {
         assert!(loaded.warnings.contains(&expected));
     }
 }
+
+#[test]
+fn parse_error_names_the_invalid_file_of_a_directory() {
+    let dir = std::env::temp_dir().join(format!("sedrix_blame_test_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let files = ["settings.sedrix.toml", "pyproject.toml"];
+
+    for invalid in files {
+        for file in files {
+            let contents = if file == invalid { "not toml" } else { "" };
+            std::fs::write(dir.join(file), contents).unwrap();
+        }
+        let err = load_project(Some(dir.clone())).unwrap_err();
+        assert!(
+            matches!(&err, LoadError::Parse { path, .. } if *path == dir.join(invalid)),
+            "{err}"
+        );
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
