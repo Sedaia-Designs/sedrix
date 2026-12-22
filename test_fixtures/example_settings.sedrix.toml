@@ -6,6 +6,10 @@ version = "0.3.0"                    # package version; expected unless in `pyth
 readme = "README.md"                 # or { file = "...", content-type = "..." }
 license = "GPL-3.0-or-later"         # SPDX expression
 build-logic = "build-logic"          # dir put on the Python path; default shown
+include = [                          # child projects; ignored if there is a [tool.uv.workspace]
+    "libs/*",                        # path or glob, relative to the project root
+    { name = "tools", path = "packages/tools" },  # one child with an explicit name
+]
 
 [python]                             # Python package metadata, named as in [project]
 requires-python = ">=3.11"           # supported Python versions

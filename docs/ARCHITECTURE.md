@@ -33,7 +33,7 @@ The `sedrix-py` crate (PyO3/maturin) remains the native half of the `sedrix` Pyt
 
 ## Lifecycle
 
-1. **Init.** Parse the root settings: `settings.sedrix.toml`, `pyproject.toml`, or both. Subprojects come from `[tool.uv.workspace].members` in a UV workspace, or from `include` in a standalone Sedrix project.
+1. **Init.** Parse the root settings: `settings.sedrix.toml`, `pyproject.toml`, or both. Subprojects come from `[tool.uv.workspace].members` in a UV workspace, or from `include` in any other project. An `include` entry is a path or glob, or `{ name = "...", path = "..." }` to name a subproject explicitly.
 2. **Bootstrap.** Statically read the `plugins` declaration from each `build.sedrix.pyb` (via the AST, without executing user code). Resolve those plugins with `uv` into a cached buildscript venv keyed by a hash of the plugin set. This mirrors Gradle's `plugins {}` block and buildscript classpath.
 3. **Configure.** The worker executes each `build.sedrix.pyb` in the buildscript environment. Plugins are applied, extensions configured, tasks registered lazily. Properties and providers are lazy, so declaration order does not matter.
 4. **Execute.** Rust builds the task DAG for the requested tasks, checks up-to-dateness from input/output hashes, and runs tasks in parallel. Task actions run in the worker; native tasks run in-process.
@@ -70,14 +70,14 @@ Loading a project directory warns about each key set in both files, even if the 
 
 Settings that apply to any language sit at the root: `name`, `description`, `version`, `readme` and `license`. Python-only settings sit in `[python]`: `requires-python`, `classifiers`, `scripts` and `dynamic`. Keeping them apart leaves room to move Python support into a plugin and support other languages. Both groups use the names and meanings from `[project]`, which supplies any that `[tool.sedrix]` and `[tool.sedrix.python]` leave out. Dependencies are declared in `build.sedrix.pyb`, not in the settings.
 
-| Gradle                 | `settings.sedrix.toml`  | `pyproject.toml`                              |
-| ---------------------- | ----------------------- | --------------------------------------------- |
-| `rootProject.name`     | `name`                  | `[project].name`                              |
-| `include(":sub")`      | `include` (standalone)  | `[tool.uv.workspace].members`                 |
-| `pluginManagement`     | `[plugins]`             | `[tool.sedrix.plugins]`                       |
-| Python metadata        | `[python]`              | `[project]`, `[tool.sedrix.python]`           |
-| build cache / daemon   | `[cache]`, `[daemon]`   | `[tool.sedrix.cache]`, `[tool.sedrix.daemon]` |
-| Gradle wrapper version | not set here            | the `sedrix` dependency, resolved by `uv`     |
+| Gradle                 | `settings.sedrix.toml` | `pyproject.toml`                                            |
+| ---------------------- | ---------------------- | ----------------------------------------------------------- |
+| `rootProject.name`     | `name`                 | `[project].name`                                            |
+| `include(":sub")`      | `include`              | `[tool.uv.workspace].members`, else `[tool.sedrix].include` |
+| `pluginManagement`     | `[plugins]`            | `[tool.sedrix.plugins]`                                     |
+| Python metadata        | `[python]`             | `[project]`, `[tool.sedrix.python]`                         |
+| build cache / daemon   | `[cache]`, `[daemon]`  | `[tool.sedrix.cache]`, `[tool.sedrix.daemon]`               |
+| Gradle wrapper version | not set here           | the `sedrix` dependency, resolved by `uv`                   |
 
 ## Plugin System
 
@@ -106,7 +106,7 @@ Compiled into or bundled with core, under `plugins/`:
 - Shell out to the `uv` CLI (no stable library API).
 - Plugin resolution and the buildscript venv go through `uv`.
 - The `sedrix.uv` plugin exposes UV operations as cacheable tasks with declared inputs/outputs (`pyproject.toml`, `uv.lock`, venv state).
-- Workspaces: UV workspace members map directly onto Sedrix subprojects. Declaring `include` in a UV workspace is an error, so a build has a single tree.
+- Workspaces: UV workspace members map directly onto Sedrix subprojects. They take priority over `include`, which is ignored with a warning in a UV workspace, so a build has a single tree.
 
 ## Custom Build Logic
 

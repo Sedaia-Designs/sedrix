@@ -25,6 +25,9 @@ builds yet and is not a replacement for 0.2.0.
   `[cache]` and `[daemon]` tables. `[python]` holds `requires-python`,
   `classifiers`, `scripts` and `dynamic`. Every key is optional. Apart from `name`, `version`
   and `python.dynamic`, they are read but have no effect yet.
+- An `include` setting listing child projects, each a path or glob, or a table with a `name` and
+  `path`. It is read but has no effect yet. If `pyproject.toml` has a `[tool.uv.workspace]`,
+  that takes priority: `include` is ignored in both files, with a warning.
 - Project detection: `settings.sedrix.toml` is used first, then `pyproject.toml`. A
   `pyproject.toml` takes its settings from `[tool.sedrix]`, and a missing `name`,
   `description`, `version`, `readme`, `license` or `[python]` key from `[project]`.
@@ -32,8 +35,8 @@ builds yet and is not a replacement for 0.2.0.
 - Warnings for a setting that is in both `settings.sedrix.toml` and `pyproject.toml`, and for a
   project with no `name` or no `version`. A `version` listed in `python.dynamic` is not missing.
 - Python bindings in the `sedrix` package: `SedrixProject`, with `from_toml` to parse the text
-  of a settings file, and its `PythonSettings`, `Plugins`, `Cache` and `Daemon` tables, with
-  type stubs.
+  of a settings file, its `SedrixChild` entries, and its `PythonSettings`, `Plugins`, `Cache` and
+  `Daemon` tables, with type stubs.
 
 ### Changed
 
