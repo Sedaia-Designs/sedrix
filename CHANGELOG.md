@@ -15,9 +15,11 @@ builds yet and is not a replacement for 0.2.0.
 - A Rust `sedrix` command that loads a project and prints its name and version, when set, and
   its build logic directory. It reads the directory or settings file given with `--project`
   (`-p`), or else finds the build root.
-- Build root discovery: the current directory and then its parents are searched for a
-  `settings.sedrix.toml`, or a `pyproject.toml` with a `[tool.sedrix]` or `[tool.uv.workspace]`
-  table. If there is none, the current directory is used.
+- Build root discovery: the nearest directory with a `settings.sedrix.toml` or `pyproject.toml`,
+  starting from the current directory and going up, is the project. If a `[tool.uv.workspace]`
+  above it lists it as a member, that workspace is the build root; otherwise the project is.
+- Errors for a workspace member with its own Sedrix settings or `[tool.uv.workspace]`, and for an
+  invalid glob in `[tool.uv.workspace]`, when running from inside a member.
 - A `settings.sedrix.toml` settings file with `name`, `description`, `version` (the
   package version), `readme`, `license` and `build-logic` keys, and `[python]`, `[plugins]`,
   `[cache]` and `[daemon]` tables. `[python]` holds `requires-python`,
