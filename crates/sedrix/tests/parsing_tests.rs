@@ -1,5 +1,5 @@
 use clap::Parser;
-use sedrix::Args;
+use sedrix::{Args, Command};
 use sedrix_core::test::fixture_path;
 use std::fs;
 
@@ -34,4 +34,22 @@ fn project_is_optional() {
 fn nonexistent_file_fails_to_read() {
     let args = Args::try_parse_from(["sedrix", "--project", "does_not_exist.txt"]).unwrap();
     assert!(fs::read_to_string(args.project.as_ref().unwrap()).is_err());
+}
+
+#[test]
+fn command_is_optional() {
+    let args = Args::try_parse_from(["sedrix"]).unwrap();
+    assert_eq!(args.command, None);
+}
+
+#[test]
+fn project_is_accepted_on_both_sides_of_the_projects_command() {
+    for argv in [
+        ["sedrix", "--project", "app", "projects"],
+        ["sedrix", "projects", "--project", "app"],
+    ] {
+        let args = Args::try_parse_from(argv).unwrap();
+        assert_eq!(args.command, Some(Command::Projects));
+        assert_eq!(args.project.as_deref(), Some("app".as_ref()));
+    }
 }
