@@ -1,9 +1,8 @@
 //! Utilities for discovering and detecting Sedrix paths.
 
 use crate::error::LoadError;
-use crate::file::read::file_to_string;
 use crate::models::shared::ProjectType;
-use crate::models::uv::UvProject;
+use crate::project::pyproject::read_pyproject;
 use crate::project::workspace::is_member;
 use std::path::{Path, PathBuf};
 
@@ -54,7 +53,7 @@ pub fn discover_project_root(active_dir: Option<&Path>) -> Result<Option<PathBuf
 }
 
 /// Checks that `member` has none of the settings that only its workspace's `root` may have.
-fn check_member(member: &Path, root: &Path) -> Result<(), LoadError> {
+pub fn check_member(member: &Path, root: &Path) -> Result<(), LoadError> {
     let pyproject = read_pyproject(member)?;
     if let Some((path, uv)) = &pyproject
         && uv.workspace().is_some()
@@ -95,15 +94,4 @@ fn find_workspace_root(project: &Path) -> Result<Option<&Path>, LoadError> {
         }
     }
     Ok(root)
-}
-
-/// Reads the `pyproject.toml` in `dir` and returns it with its path, or `None` if there isn't one.
-fn read_pyproject(dir: &Path) -> Result<Option<(PathBuf, UvProject)>, LoadError> {
-    let path = dir.join(ProjectType::Uv.settings_file());
-    if !path.is_file() {
-        return Ok(None);
-    }
-    let contents = file_to_string(&path).map_err(LoadError::io(&path))?;
-    let uv = toml::from_str(&contents).map_err(LoadError::parse(&path))?;
-    Ok(Some((path, uv)))
 }

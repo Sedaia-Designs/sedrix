@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use toml::{Table, Value};
 
 pub mod discovery;
+pub mod pyproject;
 pub mod settings;
 pub mod warning;
 mod workspace;
