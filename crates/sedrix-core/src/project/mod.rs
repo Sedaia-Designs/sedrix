@@ -14,6 +14,7 @@ use toml::{Table, Value};
 pub mod discovery;
 pub mod pyproject;
 pub mod settings;
+pub mod tree;
 pub mod warning;
 mod workspace;
 

@@ -6,6 +6,7 @@ pub mod cache;
 pub mod child_projects;
 pub mod daemon;
 pub mod plugins;
+pub mod project_tree;
 pub mod python;
 pub mod sedrix;
 pub mod shared;
