@@ -1,7 +1,9 @@
-//! Decides which directories belong to a uv workspace.
+//! Decides which directories belong to a uv workspace, and checks its members' settings.
 
 use crate::error::LoadError;
+use crate::models::shared::ProjectType;
 use crate::models::uv::UvWorkspace;
+use crate::project::pyproject::read_pyproject;
 use glob::{MatchOptions, Pattern};
 use std::path::Path;
 
@@ -17,6 +19,50 @@ const EXCLUDE: MatchOptions = MatchOptions {
     require_literal_separator: false,
     ..MEMBERS
 };
+
+/// Finds the highest directory above `project` whose uv workspace includes it.
+pub(crate) fn find_workspace_root(project: &Path) -> Result<Option<&Path>, LoadError> {
+    let mut root = None;
+    for dir in project.ancestors().skip(1) {
+        let Some((path, uv)) = read_pyproject(dir)? else {
+            continue;
+        };
+        if let Some(workspace) = uv.workspace()
+            && let Ok(member) = project.strip_prefix(dir)
+            && is_member(workspace, member, &path)?
+        {
+            root = Some(dir);
+        }
+    }
+    Ok(root)
+}
+
+/// Checks that `member` has none of the settings that only its workspace's `root` may have.
+pub(crate) fn check_member(member: &Path, root: &Path) -> Result<(), LoadError> {
+    let pyproject = read_pyproject(member)?;
+    if let Some((path, uv)) = &pyproject
+        && uv.workspace().is_some()
+    {
+        return Err(LoadError::NestedWorkspace {
+            path: path.clone(),
+            root: root.to_path_buf(),
+        });
+    }
+
+    let settings = member.join(ProjectType::Sedrix.settings_file());
+    let path = if settings.is_file() {
+        settings
+    } else {
+        match pyproject {
+            Some((path, uv)) if uv.sedrix().is_some() => path,
+            _ => return Ok(()),
+        }
+    };
+    Err(LoadError::SettingsInMember {
+        path,
+        root: root.to_path_buf(),
+    })
+}
 
 /// Whether `workspace` includes the directory `member`, given relative to the workspace root.
 ///

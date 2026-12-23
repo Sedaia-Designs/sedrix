@@ -3,7 +3,7 @@
 use crate::error::LoadError;
 use crate::models::shared::ProjectType;
 use crate::project::pyproject::read_pyproject;
-use crate::project::workspace::is_member;
+use crate::project::workspace::{check_member, find_workspace_root};
 use std::path::{Path, PathBuf};
 
 /// Finds the root directory of the build containing `active_dir`, or the current
@@ -50,48 +50,4 @@ pub fn discover_project_root(active_dir: Option<&Path>) -> Result<Option<PathBuf
         check_member(root, outer)?;
     }
     Ok(Some(root.to_path_buf()))
-}
-
-/// Checks that `member` has none of the settings that only its workspace's `root` may have.
-pub fn check_member(member: &Path, root: &Path) -> Result<(), LoadError> {
-    let pyproject = read_pyproject(member)?;
-    if let Some((path, uv)) = &pyproject
-        && uv.workspace().is_some()
-    {
-        return Err(LoadError::NestedWorkspace {
-            path: path.clone(),
-            root: root.to_path_buf(),
-        });
-    }
-
-    let settings = member.join(ProjectType::Sedrix.settings_file());
-    let path = if settings.is_file() {
-        settings
-    } else {
-        match pyproject {
-            Some((path, uv)) if uv.sedrix().is_some() => path,
-            _ => return Ok(()),
-        }
-    };
-    Err(LoadError::SettingsInMember {
-        path,
-        root: root.to_path_buf(),
-    })
-}
-
-/// Finds the highest directory above `project` whose uv workspace includes it.
-fn find_workspace_root(project: &Path) -> Result<Option<&Path>, LoadError> {
-    let mut root = None;
-    for dir in project.ancestors().skip(1) {
-        let Some((path, uv)) = read_pyproject(dir)? else {
-            continue;
-        };
-        if let Some(workspace) = uv.workspace()
-            && let Ok(member) = project.strip_prefix(dir)
-            && is_member(workspace, member, &path)?
-        {
-            root = Some(dir);
-        }
-    }
-    Ok(root)
 }
